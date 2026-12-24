@@ -1,0 +1,9 @@
+node_modules
+.next
+.env*
+next-env.d.ts
+*.tsbuildinfo
+preview/dist
+.claude/skills
+docs/references
+.vercel
