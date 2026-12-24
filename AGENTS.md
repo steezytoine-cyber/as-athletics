@@ -1,6 +1,6 @@
 # A.S. Athletics flagship site
 
-Read these before building: `docs/BUILD-PLAN.md`, then `docs/MASTER-PROMPT.md`. The reference sheets (`docs/references/`) are kept on the owner's Mac, not in this repo.
+Read these before building: `docs/BUILD-PLAN.md`, then `docs/MASTER-PROMPT.md`. **Next phase: `docs/ACCOUNTS-PLAN.md`.** The reference sheets (`docs/references/`) are kept on the owner's Mac, not in this repo.
 
 ## Overrides to the master prompt (these win)
 - Accent is the logo gold `#F4CF4B`, everywhere the prompt says lime (`#A3E635`). Crimson `#EF4444` stays secondary.
@@ -12,6 +12,7 @@ Read these before building: `docs/BUILD-PLAN.md`, then `docs/MASTER-PROMPT.md`. 
 - Gritty, vintage, cinematic. The owner rejected the first version (`previous-version/`) as too basic. The hero equipment must be the baked Blender models in `public/models`.
 
 ## Working rules
+- Quality comes first. Recommend what is best for the product, never a cheaper shortcut (owner's rule, 2026-12-24).
 - Build in phases. Stop at each review checkpoint.
 - Compare screenshots at phone and desktop size with the reference sheets before showing anything.
 - Never invent Dre's credentials, services, prices, clients or results. Label placeholders and demo data.
@@ -27,8 +28,9 @@ One lead per job, so they do not fight each other.
 - Scroll work: `gsap-scrolltrigger`, `gsap-timeline`, `gsap-react`, `gsap-performance`.
 - Interface motion and touch: `emil-design-eng`, `animate`, `gestures`, `mobile-native`, `review-animations`.
 
-## Where things are (Phase 1A approved, statue and practice calendar built 2026-12-23, waiting for owner review)
-- `components/site/World.tsx`: the 3D journey, one camera move driven by one number, T (0 hero, 1 through the logo, 2 to 5 equipment, 6 sign, 7 end).
+## Where things are (Phase 1A approved, statue, practice calendar and coach page live 2026-12-24)
+- `components/site/World.tsx`: the 3D journey, one camera move driven by one number, T (0 hero, 1 through the logo, 2 to 5 equipment, 6 the statue, 7 sign, 8 end).
+- `components/site/athlete.ts`: the Evolution statue, one mesh blended soft to trained to built. Data is `public/models/athlete.bin`, made by `blender/body.py` then `blender/export.py` from the CC0 MakeHuman body. It is artwork and must keep its "not a client result" label.
 - `components/site/Site.tsx`: page sections. `content.ts`: all wording, programs and demo numbers. `sound.ts`: gym sounds made in code.
 - `blender/`: Python scripts that make the equipment and the stills (`pip install bpy`, Python 3.13). Edit these to change a model.
 - `preview/`: `node preview/assets.mjs <blender out> public/models <names>` compresses models, `node preview/build.mjs` makes the one-page review build.
@@ -37,5 +39,5 @@ One lead per job, so they do not fight each other.
 - `/coach`: `components/coach/Coach.tsx`. Dre changes his hours, private links, time off, spot, notice and cancellation here. Anything he has not decided stays empty and the site says so ("Hours coming soon"). New undecided values go in `settings.ts` with a control on this page, never hard-coded.
 - `lib/booking/`: `settings.ts` is the shape of Dre's settings. `engine.ts` is every rule, with no database or browser in it. `store.ts` keeps settings in Postgres. `client.ts` falls back to this-device practice mode when no database is connected. `ledger.ts` is the credit history. `config.ts` has only the confirmed credit prices.
 - `npm test` checks the rules, including that private hours never leak. Run it before pushing.
-- To switch on shared hours: connect a Postgres database in Vercel (gives `DATABASE_URL`) and set `COACH_PASSCODE` (12 or more characters). Bookings stay practice until client accounts exist.
+- Shared hours are ON since 2026-12-24: a free Neon Postgres database is connected in Vercel (`DATABASE_URL`) and `COACH_PASSCODE` is set. The owner signed in and saved with hours empty, so the public calendar says "Hours coming soon". Never ask for or print the passcode. Preview builds share the live database, so never test against it. Bookings stay practice until client accounts exist.
 - Keep the "Practice calendar" labels until a real provider is connected.
