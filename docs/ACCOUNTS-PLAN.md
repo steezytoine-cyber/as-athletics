@@ -1,6 +1,6 @@
 # Next phase: client accounts, real credits, real bookings
 
-Status 2026-12-24: decisions made, step 1 (accounts) live and tested on the owner's phone. Step 2 (credits) live. Step 3 (real bookings) live since 2026-12-24. Step 4 (client home) built, waiting for the owner's review. The full brief is sections 15, 16, 22, 23 and 24 of `MASTER-PROMPT.md`; `CLAUDE.md` wins where they differ.
+Status 2026-12-24: decisions made, step 1 (accounts) live and tested on the owner's phone. Step 2 (credits) live. Step 3 (real bookings) live since 2026-12-24. Step 4 (client home) live. The full brief is sections 15, 16, 22, 23 and 24 of `MASTER-PROMPT.md`; `CLAUDE.md` wins where they differ.
 
 ## Goal
 A client signs in, sees their credits, and books a real session that Dre sees. Two people can never get the same time, and credits can never go wrong.
@@ -73,5 +73,5 @@ Two people booking the same time at once, partial overlaps, double tap, not enou
 - A request nobody answers before its start time is let go and the credits return (actor `site`).
 - Dre books a client in himself with `bookFor` (live since 2026-12-24). A time he picks outside his hours is marked `outside_ok`, so it is never listed as a clash.
 - Weekly repeats (live since 2026-12-24): up to 26 weeks, inside the 180 days Dre can book ahead. Taken weeks and his time off are skipped, and he can switch any free week on or off. Each week is its own booking with its own credits, so cancelling one never touches the others.
-- Client home (built 2026-12-24, waiting for review): one page, one request, nothing in it that isn't the client's own. Weights, measurements, goals and photos are left for progress tracking, because Dre has not said what he wants to record.
+- Client home (live since 2026-12-24): one page, one request, nothing in it that isn't the client's own. Weights, measurements, goals and photos are left for progress tracking, because Dre has not said what he wants to record.
 - Not built yet: moving a session, alerts to anyone.
