@@ -74,5 +74,5 @@ Two people booking the same time at once, partial overlaps, double tap, not enou
 - Dre books a client in himself with `bookFor` (live since 2026-12-24). A time he picks outside his hours is marked `outside_ok`, so it is never listed as a clash.
 - Weekly repeats (live since 2026-12-24): up to 26 weeks, inside the 180 days Dre can book ahead. Taken weeks and his time off are skipped, and he can switch any free week on or off. Each week is its own booking with its own credits, so cancelling one never touches the others.
 - Client home (live since 2026-12-24): one page, one request, nothing in it that isn't the client's own. Weights, measurements, goals and photos are left for progress tracking, because Dre has not said what he wants to record.
-- Deleting a client (built 2026-12-24, waiting for review): the owner asked for it so test clients can be cleared before launch and Dre can remove people. Before launch: delete every test client on `/coach/clients`.
+- Deleting a client (live since 2026-12-24): the owner asked for it so test clients can be cleared before launch and Dre can remove people. Before launch: delete every test client on `/coach/clients`.
 - Not built yet: moving a session, alerts to anyone.
