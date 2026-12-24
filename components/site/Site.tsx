@@ -19,7 +19,7 @@ function Programs({ pickProgram, chosen }: { pickProgram: (i: number) => void; c
     <div className="pgrid">
       <div className="plist" role="group" aria-label="Programs">{PROGRAMS.map((q, i) => <button key={q.pic} id={`program-${q.pic}`} aria-pressed={i === chosen} onClick={() => pickProgram(i)}>{q.name}</button>)}</div>
       <figure className="pshow">{PROGRAMS.map((q, i) => <img key={q.pic} src={pic(q.pic)} alt="" loading="lazy" className={i === chosen ? "on" : ""} />)}
-        <figcaption aria-live="polite"><p>{p.what}</p><ul>{p.parts.map((x) => <li key={x}>{x}</li>)}</ul><a className="cta" href="#book">Book this training</a></figcaption></figure>
+        <figcaption aria-live="polite"><p>{p.what}</p><ul>{p.parts.map((x) => <li key={x}>{x}</li>)}</ul><a className="cta" href={`/book?program=${p.pic}`}>Book this training</a></figcaption></figure>
     </div>
     <p className="note">Example programs. Dre’s confirmed services go here before launch.</p>
   </div></section>;
@@ -78,13 +78,13 @@ export default function Site() {
   return <div className={`as ${mode}`} onClick={press}>
     {mode !== "live" && mode !== "still" && <div className="boot" ref={bootRef} role="status"><Mark w={3} /><span ref={pctRef}>0%</span></div>}
     <header className={menu ? "open" : ""}><a className="logo" href="#top" aria-label="A.S. Athletics, back to top"><Mark /></a>
-      <nav id="menu" aria-label="Main">{NAV.map(([n, h]) => <a key={h} href={`#${h}`}>{n}</a>)}</nav><a className="cta small" href="#book">Book training</a>
+      <nav id="menu" aria-label="Main">{NAV.map(([n, h]) => <a key={h} href={`#${h}`}>{n}</a>)}</nav><a className="cta small" href="/book">Book training</a>
       <button id="burger" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}>{menu ? "Close" : "Menu"}</button></header>
     <main id="top">
       <div id="journey">
         {mode !== "still" && <div className="stage" aria-hidden="true"><World onProgress={onProgress} onReady={onReady} onFail={onFail} /></div>}
         <section data-zone="hero" className="zone hero"><img className="poster" src={pic("hero")} alt="A black rubber dumbbell with a raised gold A.S. logo" /><h1>Always Striving</h1>
-          <div id="herocopy"><p>One-on-one training with Dre. Built around your body, your goal and your schedule.</p><div className="acts"><a className="cta" href="#book">Book your training</a>{mode === "still" && why !== "nogl" ? <button id="turn3d" className="ghost" onClick={() => { scrollTo(0, 0); setMode("boot"); }}>{why === "calm" ? "Turn on the 3D version" : "Try the 3D again"}</button> : <a className="ghost" href="#foundation">Explore the experience</a>}{why === "nogl" && <span className="note">This browser has 3D graphics turned off.</span>}</div></div></section>
+          <div id="herocopy"><p>One-on-one training with Dre. Built around your body, your goal and your schedule.</p><div className="acts"><a className="cta" href="/book">Book your training</a>{mode === "still" && why !== "nogl" ? <button id="turn3d" className="ghost" onClick={() => { scrollTo(0, 0); setMode("boot"); }}>{why === "calm" ? "Turn on the 3D version" : "Try the 3D again"}</button> : <a className="ghost" href="#foundation">Explore the experience</a>}{why === "nogl" && <span className="note">This browser has 3D graphics turned off.</span>}</div></div></section>
         <div data-zone="dive" className="zone dive" />
         {STAGES.map((s, i) => <section key={s.id} id={s.id} data-zone={s.id} className="zone station"><div className="pin"><div data-copy={i + 2}><h2>{s.name}</h2><p>{s.line}</p>{s.id === "evolution" && <p className="note">Artwork, not a client result.</p>}</div></div></section>)}
         <div data-zone="arrival" className="zone arrival" />
@@ -99,9 +99,9 @@ export default function Site() {
       <section id="book" className="band book"><div className="wrap"><h2>Get to work</h2>
         <div className="bk"><label htmlFor="bk-program">Training</label><select id="bk-program" value={chosen} onChange={(e) => setChosen(+e.target.value)}>{PROGRAMS.map((p, i) => <option key={p.pic} value={i}>{p.name}</option>)}</select>
           <div className="len" role="group" aria-label="Session length">{[30, 60].map((n) => <button key={n} id={`len-${n}`} aria-pressed={mins === n} onClick={() => setMins(n)}>{n} minutes</button>)}</div>
-          <p>You picked <strong>{PROGRAMS[chosen].name.toLowerCase()}</strong>, {mins} minutes. The live calendar opens here in the next phase, so nothing is booked yet.</p></div></div></section>
+          <a className="cta" href={`/book?program=${PROGRAMS[chosen].pic}&minutes=${mins}`}>Open the calendar</a><p className="note">Practice calendar for now. It shows sample times and books nothing real.</p></div></div></section>
     </main>
-    <footer className="band"><div className="wrap"><Mark /><p>A.S. Athletics. Always Striving.</p><p className="note">Preview build. Booking and client accounts are not live.</p></div></footer>
+    <footer className="band"><div className="wrap"><Mark /><p>A.S. Athletics. Always Striving.</p><p className="note">Preview build. The calendar is for practice, and client accounts are not live.</p></div></footer>
     <button id="sound" aria-pressed={sound} aria-label={sound ? "Turn gym sounds off" : "Turn gym sounds on"} onClick={() => { const v = !sound; setS(v); setSound(v); if (v) setTimeout(() => clink(), 120); }}><i /><i /><i /><i /><span>{sound ? "Sound on" : "Sound off"}</span></button>
   </div>;
 }

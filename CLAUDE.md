@@ -11,11 +11,12 @@ Read these before building: `docs/BUILD-PLAN.md`, then `docs/MASTER-PROMPT.md`. 
 - Gritty, vintage, cinematic. The owner rejected the first version (`previous-version/`) as too basic. The hero equipment must be the baked Blender models in `public/models`.
 
 ## Working rules
-- Build in phases. Stop at each review checkpoint. Do not start booking until Phase 1 visuals are approved.
+- Build in phases. Stop at each review checkpoint.
 - Compare screenshots at phone and desktop size with the reference sheets before showing anything.
 - Never invent Dre's credentials, services, prices, clients or results. Label placeholders and demo data.
 - Client photos need written consent plus Dre's approval. AI-made bodies are labelled illustrations, never client results.
-- Ask before spending Meshy or video credits, publishing, or pushing anywhere.
+- Ask before spending Meshy or video credits, or publishing anywhere new.
+- Live site: https://as-athletics.vercel.app (every push to `main` deploys). Owner's standing OK (2026-12-23): push to `main` after every few finished checkpoints, and whenever he asks for a version to show Dre. Only push work that builds and has been checked at phone and desktop size.
 - `three` is pinned to 0.187: 0.188 is outside the range `postprocessing` supports.
 
 ## Which skill leads
@@ -25,10 +26,13 @@ One lead per job, so they do not fight each other.
 - Scroll work: `gsap-scrolltrigger`, `gsap-timeline`, `gsap-react`, `gsap-performance`.
 - Interface motion and touch: `emil-design-eng`, `animate`, `gestures`, `mobile-native`, `review-animations`.
 
-## Where things are (Phase 1A built 2026-12-23, waiting for owner review)
+## Where things are (Phase 1A approved, statue and practice calendar built 2026-12-23, waiting for owner review)
 - `components/site/World.tsx`: the 3D journey, one camera move driven by one number, T (0 hero, 1 through the logo, 2 to 5 equipment, 6 the statue, 7 sign, 8 end).
 - `components/site/athlete.ts`: the Evolution statue, one mesh blended soft to trained to built. Data is `public/models/athlete.bin`, made by `blender/body.py` then `blender/export.py` from the CC0 MakeHuman body. It is artwork and must keep its "not a client result" label.
 - `components/site/Site.tsx`: page sections. `content.ts`: all wording, programs and demo numbers. `sound.ts`: gym sounds made in code.
 - `blender/`: Python scripts that make the equipment and the stills (`pip install bpy`, Python 3.13). Edit these to change a model.
 - `preview/`: `node preview/assets.mjs <blender out> public/models <names>` compresses models, `node preview/build.mjs` makes the one-page review build.
 - Placeholders waiting on Dre: portrait and story, services, client photos. Higgsfield is connected on the free plan (10 credits; a 5 second clip is 35). Ask before buying.
+- `/book`: `components/booking/Booking.tsx` and `app/book/book.css`. Month is a wall of iron blocks (taller means more open times), times are a weight stack with a gold pin, credits are plates on a bar. CSS 3D on real buttons. Metal comes from `blender/booking.py`.
+- `lib/booking/`: `config.ts` has every value Dre must confirm. `provider.ts` holds the rules and the `BookingProvider` interface a real system plugs into. `sandbox.ts` is made-up practice data and stores nothing. `ledger.ts` is the credit history, on the visitor's device only until there are accounts and a database.
+- Keep the "Practice calendar" labels until a real provider is connected.
