@@ -3,10 +3,10 @@ import type { Actor } from "@/lib/clients/clients";
 import { log } from "@/lib/clients/clients";
 import { randomInt } from "node:crypto";
 import { BOOKING } from "./config";
-import { allHours, type Booked, canCancel, check, groupFor, type Refusal, type Request } from "./engine";
+import { allHours, type Booked, canCancel, check, checkDre, groupFor, type Refusal, type Request } from "./engine";
 import type { Settings } from "./settings";
 import { type Db, prepare, type Query, settingsIn } from "./store";
-import { addDays, nowIn, toInstant } from "./time";
+import { addDays, clock, nowIn, toInstant } from "./time";
 export type State = "asked" | "booked" | "declined" | "cancelled" | "late" | "noshow";
 /** `back`: the credits it took were returned. */
 export type Session = { id: string; ref: string; program: string; date: string; start: number; minutes: number; startsAt: string; endsAt: string; credits: number; state: State; cancelHours: number; lateUses: boolean; back: boolean };
@@ -42,6 +42,13 @@ export async function taken(q: Query, tz: string, from: string, to: string): Pro
   return rows.map((r) => { const a = new Date(r.starts_at as string).getTime(), w = nowIn(tz, a); return { date: w.date, start: w.min, minutes: (new Date(r.ends_at as string).getTime() - a) / 60000 }; });
 }
 const ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", newRef = () => `AS-${Array.from({ length: 6 }, () => ABC[randomInt(ABC.length)]).join("")}`;
+/** The booking, its credits and its history, written in one go. Every check happens before this. */
+async function write(t: Query, by: Actor, client: string, s: Settings, r: Request, b: { startsAt: string; endsAt: string; credits: number; link: string | null; state: "asked" | "booked"; outsideOk: boolean }): Promise<Session> {
+  await t("insert into bookings (id, ref, client_id, program, starts_at, ends_at, credits, cancel_hours, late_uses, link, status, booked_by, outside_ok) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)", [r.key, newRef(), client, r.program, b.startsAt, b.endsAt, b.credits, s.cancelHours, s.lateUses, b.link, b.state, by, b.outsideOk]);
+  const x = shape((await find(t, r.key))!, s.timeZone);
+  if (x.credits) await t("insert into credit_entries (client_id, kind, amount, reason, actor, key, booking_id) values ($1, 'booked', $2, $3, $4, $5, $5)", [client, -x.credits, `${x.minutes} minute session, ${label(x)}`, by, x.id]);
+  await log(t, client, by, `session ${x.state}`, { booking: x.id, ref: x.ref }); return x;
+}
 /** Books it, or says why not. `key` is made once per try and becomes the booking's id, so sending it twice books once. Time, credits and history are written together or not at all. */
 export async function book(q: Db, by: Actor, client: string, r: Request & { link?: string | null }, now = Date.now()): Promise<Done<{ session: Session; balance: number }>> {
   await prepare(q);
@@ -54,12 +61,27 @@ export async function book(q: Db, by: Actor, client: string, r: Request & { link
       const g = groupFor(s, r.link); if (r.link && !g) return no("bad-link", "This private link isn’t active any more. Ask Dre for a new one.");
       const ok = check(s, g, await taken(t, s.timeZone, r.date, r.date), r, now); if (!ok.ok) return ok;
       const have = await balanceOf(t, client); if (have < ok.credits) return no("credits", `This one uses ${ok.credits} credit${ok.credits === 1 ? "" : "s"} and you have ${have}. Message Dre to get more.`);
-      await t("insert into bookings (id, ref, client_id, program, starts_at, ends_at, credits, cancel_hours, late_uses, link, status, booked_by) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)", [r.key, newRef(), client, r.program, ok.startsAt, ok.endsAt, ok.credits, s.cancelHours, s.lateUses, g?.id ?? null, s.approve && by === "client" ? "asked" : "booked", by]);
-      const x = shape((await find(t, r.key))!, s.timeZone);
-      if (x.credits) await t("insert into credit_entries (client_id, kind, amount, reason, actor, key, booking_id) values ($1, 'booked', $2, $3, $4, $5, $5)", [client, -x.credits, `${x.minutes} minute session, ${label(x)}`, by, x.id]);
-      await log(t, client, by, `session ${x.state}`, { booking: x.id, ref: x.ref }); return { ok: true, session: x, balance: have - x.credits };
+      const x = await write(t, by, client, s, r, { ...ok, link: g?.id ?? null, state: s.approve && by === "client" ? "asked" : "booked", outsideOk: false }); return { ok: true, session: x, balance: have - x.credits };
     });
   } catch (e) { if ((e as { code?: string }).code === "23P01") return no("taken", "That time isn’t open any more. Pick another one."); throw e; } // the database had the last word
+}
+/** Dre puts a client in himself. His posted hours, notice and pause do not stop him, but two people at once and a balance below zero always do. `credits: false` means this one is not paid with credits. */
+export async function bookFor(q: Db, by: "coach" | "assistant", client: string, r: Request & { credits: boolean }, now = Date.now()): Promise<Done<{ session: CoachSession; balance: number }>> {
+  await prepare(q);
+  try {
+    return await inTurn(q, async (t) => {
+      const [c] = (await t("select status, name from clients where id = $1 for update", [client])).rows; if (!c) return no("gone", "That client isn’t here any more. Reload the page.");
+      const { settings: s } = await settingsIn(t, true); if (s.sample) return no("practice", "Save your Hours page once first. That switches real booking on."); await letGo(t, s.timeZone, now);
+      const at = toInstant(r.date, r.start, s.timeZone).toISOString(), out = async (balance: number) => ({ ok: true as const, session: (await full(t, s, "b.id = $1", [r.key]))[0], balance }), had = await find(t, r.key);
+      if (had) { const x = shape(had, s.timeZone); return had.client_id === client && x.startsAt === at && x.minutes === r.minutes && x.program === r.program && x.credits > 0 === r.credits && x.state === "booked" ? out(await balanceOf(t, client)) : no("again", "Your last try did go through. Check the day before you book again."); }
+      if (c.status !== "active") return no("paused", `${c.name} is paused. Unpause them first.`);
+      const ok = checkDre(s, r, now); if (!ok.ok) return ok;
+      const [other] = (await t(`select b.starts_at, b.ends_at, b.status, c.name from bookings b join clients c on c.id = b.client_id where b.status in ${HOLDS} and tstzrange(b.starts_at, b.ends_at) && tstzrange($1, $2) order by b.starts_at limit 1`, [ok.startsAt, ok.endsAt])).rows;
+      if (other) { const [a, b] = [other.starts_at, other.ends_at].map((v) => clock(nowIn(s.timeZone, new Date(v as string).getTime()).min)); return no("taken", other.status === "asked" ? `${other.name} asked for ${a} to ${b}. Answer that one first.` : `${other.name} already has ${a} to ${b}.`); }
+      const have = await balanceOf(t, client), cost = r.credits ? ok.credits : 0; if (have < cost) return no("credits", `${c.name} has ${have} credit${have === 1 ? "" : "s"} and this uses ${cost}. Add credits first, or book it without them.`);
+      await write(t, by, client, s, r, { startsAt: ok.startsAt, endsAt: ok.endsAt, credits: cost, link: null, state: "booked", outsideOk: ok.outside }); return out(have - cost);
+    });
+  } catch (e) { if ((e as { code?: string }).code === "23P01") return no("taken", "Somebody just took that time. Pick another one."); throw e; }
 }
 /** A client cancels their own. `expect` is what the page promised about their credits. If the deadline passed in between, nothing happens and they are told. */
 export async function cancelOwn(q: Db, client: string, id: string, expect: "back" | "used", now = Date.now()): Promise<Done<{ session: Session; balance: number }>> {
@@ -101,7 +123,7 @@ async function full(q: Query, s: Settings, where: string, values: unknown[]): Pr
   const { rows } = await q(`select ${FIELDS}, c.name, c.contact from bookings b join clients c on c.id = b.client_id where ${where} order by b.starts_at, b.created_at limit 1000`, values), hours = new Map<string, Set<number>>();
   return rows.map((r) => {
     const x = shape(r, s.timeZone); if (!hours.has(x.date)) hours.set(x.date, allHours(s, x.date)); const h = hours.get(x.date)!; let outside = false;
-    for (let m = x.start; m < x.start + x.minutes; m += BOOKING.step) if (!h.has(m)) outside = true;
+    for (let m = x.start; m < x.start + x.minutes; m += BOOKING.step) if (!h.has(m) && !r.outside_ok) outside = true;
     return { ...x, client: String(r.client_id), name: String(r.name), contact: String(r.contact), link: s.groups.find((g) => g.id === r.link)?.name ?? "", outside };
   });
 }

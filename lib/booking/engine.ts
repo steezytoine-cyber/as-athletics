@@ -43,6 +43,18 @@ export function check(s: Settings, g: Group | null, booked: Booked[], r: Request
   if (!fits(d.halves, r.start, r.minutes)) return no("taken", "That time isn’t open any more. Pick another one.");
   return { ok: true, startsAt: at.toISOString(), endsAt: new Date(at.getTime() + r.minutes * 60000).toISOString(), credits: cost(g, r.minutes)! };
 }
+/** Furthest ahead Dre can put someone in himself. */
+export const DRE_AHEAD = 180;
+/** Dre booking someone in. It is his calendar, so notice, pausing and posted hours do not hold him back. `outside` says when he is going past his own hours. */
+export function checkDre(s: Settings, r: Omit<Request, "key" | "program">, now = Date.now()): Refusal | { ok: true; startsAt: string; endsAt: string; credits: number; outside: boolean } {
+  const no = (code: string, message: string): Refusal => ({ ok: false, code, message }), credits = creditsFor(r.minutes), at = toInstant(r.date, r.start, s.timeZone), w = nowIn(s.timeZone, at.getTime());
+  if (!credits) return no("bad-length", "That session length is not offered.");
+  if (r.start % S || r.start + r.minutes > 1440 || w.date !== r.date || w.min !== r.start) return no("bad-time", "That start time doesn’t work on that day. Pick another one."); // the last part: an hour the clocks skip
+  if (at.getTime() <= now) return no("past", "That time has already gone by.");
+  if (r.date > addDays(nowIn(s.timeZone, now).date, DRE_AHEAD)) return no("too-far", `You can book up to ${DRE_AHEAD} days ahead.`);
+  const h = allHours(s, r.date); let outside = false; for (let t = r.start; t < r.start + r.minutes; t += S) if (!h.has(t)) outside = true;
+  return { ok: true, startsAt: at.toISOString(), endsAt: new Date(at.getTime() + r.minutes * 60000).toISOString(), credits, outside };
+}
 /** Dre's rule: sessions are cancelled at least this long before they start, or not at all. */
 export const canCancel = (startsAt: string, cancelHours: number, now = Date.now()) => Date.parse(startsAt) - now >= cancelHours * 3600000;
 /** Everything the booking page is told. Group names, other links and other people's hours never leave here. */

@@ -53,6 +53,10 @@ export const MIGRATIONS: { id: number; name: string; sql: string[] }[] = [
     "alter table credit_entries drop constraint credit_entries_actor_check, add constraint credit_entries_actor_check check (actor in ('coach', 'client', 'assistant', 'site'))",
     "alter table client_history drop constraint client_history_actor_check, add constraint client_history_actor_check check (actor in ('coach', 'client', 'assistant', 'site'))",
   ] },
+  { id: 5, name: "dre books", sql: [
+    // Dre picked a time outside his posted hours on purpose, so nobody needs to warn him about it later.
+    "alter table bookings add column outside_ok boolean not null default false",
+  ] },
 ];
 export async function migrate(q: Query, tx: Tx) {
   const top = MIGRATIONS.at(-1)!.id;

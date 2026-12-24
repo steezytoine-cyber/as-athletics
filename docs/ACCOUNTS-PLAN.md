@@ -71,4 +71,5 @@ Two people booking the same time at once, partial overlaps, double tap, not enou
 - States: asked, booked, declined, cancelled, late, noshow. Exact moments are stored; Dre's time zone is only for showing them. The cancel rule is copied onto each booking, so changing the setting never changes a deal already made.
 - A late cancel frees the time and keeps the credits used, if `lateUses` is on. The page says which will happen, and the server refuses if the deadline passed in between.
 - A request nobody answers before its start time is let go and the credits return (actor `site`).
-- Not built yet: Dre booking for a client himself, moving a session, alerts to anyone.
+- Dre books a client in himself with `bookFor` (built 2026-12-24, waiting for review). A time he picks outside his hours is marked `outside_ok`, so it is never listed as a clash.
+- Not built yet: repeating weekly sessions, moving a session, alerts to anyone.

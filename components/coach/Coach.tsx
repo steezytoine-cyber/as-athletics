@@ -6,6 +6,7 @@ import { clearDevice, readDevice, saveDevice } from "@/lib/booking/client";
 import { BOOKING } from "@/lib/booking/config";
 import { type Group, newId, newKey, type Range, Settings, START, tidy, todo } from "@/lib/booking/settings";
 import { clock, longDate, nowIn } from "@/lib/booking/time";
+import Flip from "./Flip";
 import Door, { COACH } from "./Door";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], ORDER = [1, 2, 3, 4, 5, 6, 0], HALF = Array.from({ length: 49 }, (_, i) => i * 30), T = (m: number) => (m === 1440 ? "Midnight" : clock(m));
@@ -13,7 +14,6 @@ const ZONES = [["America/New_York", "Eastern"], ["America/Chicago", "Central"], 
 const hoursIn = (w: Range[][]) => w.flat().reduce((a, [x, y]) => a + (y - x) / 60, 0), same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const minus = (a: Range[], cut: Range[]) => cut.reduce<Range[]>((r, [x, y]) => r.flatMap(([p, q]): Range[] => y <= p || x >= q ? [[p, q]] : [...(p < x ? [[p, x] as Range] : []), ...(q > y ? [[y, q] as Range] : [])]), a);
 const Pick = ({ id, label, value, from = 0, to = 1440, set }: { id: string; label: string; value: number; from?: number; to?: number; set: (n: number) => void }) => <select id={id} aria-label={label} value={value} onChange={(e) => { set(+e.target.value); clink(.5); tap(); }}>{HALF.filter((m) => m >= from && m <= to).map((m) => <option key={m} value={m}>{T(m)}</option>)}</select>;
-const Flip = ({ id, on, set, children }: { id: string; on: boolean; set: (v: boolean) => void; children: React.ReactNode }) => <button id={id} type="button" role="switch" aria-checked={on} className="flip" onClick={() => { set(!on); clack(); tap(16); }}><i aria-hidden="true" /><span>{children}</span></button>;
 
 /** The whole week as plates on seven posts: gold is open to everyone, steel is private. */
 function Rack({ s, who }: { s: Settings; who: string }) {
