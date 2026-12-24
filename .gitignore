@@ -7,3 +7,4 @@ preview/dist
 .claude/skills
 docs/references
 .vercel
+__pycache__/
