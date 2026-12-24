@@ -34,6 +34,25 @@ export const MIGRATIONS: { id: number; name: string; sql: string[] }[] = [
     "create trigger credit_entries_balance before insert on credit_entries for each row execute function credit_balance()",
     "create trigger credit_entries_only_grows before update or delete on credit_entries for each row execute function only_grows()",
   ] },
+  { id: 4, name: "bookings", sql: [
+    // asked: waiting on Dre. booked: on. late: cancelled inside the notice window. noshow: they never came.
+    "create table bookings (id uuid primary key, ref text not null unique, client_id uuid not null references clients, program text not null check (length(program) between 1 and 40), starts_at timestamptz not null, ends_at timestamptz not null check (ends_at > starts_at), credits int not null check (credits between 0 and 100), cancel_hours int not null check (cancel_hours >= 0), late_uses boolean not null, link text, status text not null check (status in ('asked', 'booked', 'declined', 'cancelled', 'late', 'noshow')), booked_by text not null check (booked_by in ('coach', 'client', 'assistant')), created_at timestamptz not null default now(), changed_at timestamptz not null default now())",
+    // The promise that two people never get the same time, kept by the database itself. Partial overlaps count.
+    "alter table bookings add constraint one_at_a_time exclude using gist (tstzrange(starts_at, ends_at) with &&) where (status in ('asked', 'booked', 'noshow'))",
+    "create index bookings_client on bookings (client_id, starts_at)",
+    "create index bookings_when on bookings (starts_at)",
+    // Once made, a booking can change state, never move, change hands or vanish.
+    "create function bookings_stay_put() returns trigger language plpgsql as $$ begin if tg_op = 'DELETE' or (new.id, new.ref, new.client_id, new.program, new.starts_at, new.ends_at, new.credits, new.cancel_hours, new.late_uses) is distinct from (old.id, old.ref, old.client_id, old.program, old.starts_at, old.ends_at, old.credits, old.cancel_hours, old.late_uses) then raise exception 'a booking never moves'; end if; new.changed_at := now(); return new; end $$",
+    "create trigger bookings_stay_put before update or delete on bookings for each row execute function bookings_stay_put()",
+    // Credits now move with bookings. Each booking can take its credits once and give them back once.
+    "alter table credit_entries add column booking_id uuid references bookings",
+    "alter table credit_entries drop constraint credit_entries_kind_check, add constraint credit_entries_kind_check check (kind in ('added', 'corrected', 'booked', 'returned'))",
+    "alter table credit_entries add constraint credit_entries_booking_check check ((kind in ('booked', 'returned')) = (booking_id is not null) and (kind <> 'booked' or amount < 0) and (kind <> 'returned' or amount > 0))",
+    "create unique index credit_entries_once on credit_entries (booking_id, kind) where booking_id is not null",
+    // 'site' is the site keeping time by itself, such as a request nobody answered before it was due to start.
+    "alter table credit_entries drop constraint credit_entries_actor_check, add constraint credit_entries_actor_check check (actor in ('coach', 'client', 'assistant', 'site'))",
+    "alter table client_history drop constraint client_history_actor_check, add constraint client_history_actor_check check (actor in ('coach', 'client', 'assistant', 'site'))",
+  ] },
 ];
 export async function migrate(q: Query, tx: Tx) {
   const top = MIGRATIONS.at(-1)!.id;

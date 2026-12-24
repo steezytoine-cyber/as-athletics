@@ -13,6 +13,8 @@ export const Settings = z.object({
   cancelHours: z.int().min(0).max(336),
   daysAhead: z.int().min(7).max(180),
   paused: z.boolean(),
+  approve: z.boolean().default(false), // Dre says yes to each one first
+  lateUses: z.boolean().default(true), // late cancels and no-shows use the credits. Dre can always give them back
   place: z.string().trim().max(120),
   open: week, // Sunday first. What everyone can see
   groups: z.array(z.object({ id, name: z.string().trim().min(1).max(40), key: z.string().regex(/^[A-Za-z0-9_-]{22}$/), week, alsoOpen: z.boolean(), credits: z.boolean() })).max(12),
@@ -24,7 +26,7 @@ export type Settings = z.infer<typeof Settings>;
 export type Group = Settings["groups"][number];
 const none = (): Range[][] => Array.from({ length: 7 }, () => []);
 /** Where Dre starts: his confirmed rule, everything else open. */
-export const START: Settings = { sample: false, timeZone: "America/Chicago", leadHours: 12, cancelHours: 24, daysAhead: 60, paused: false, place: "", open: none(), groups: [], off: [], extra: [] };
+export const START: Settings = { sample: false, timeZone: "America/Chicago", leadHours: 12, cancelHours: 24, daysAhead: 60, paused: false, approve: false, lateUses: true, place: "", open: none(), groups: [], off: [], extra: [] };
 /** Made-up hours so testers have something to press. Never Dre's. */
 export const SAMPLE: Settings = { ...START, sample: true, open: [[], ...Array.from({ length: 4 }, () => [[360, 660], [900, 1140]] as Range[]), [[360, 720]], [[480, 720]]] };
 /** What Dre has not filled in yet. */

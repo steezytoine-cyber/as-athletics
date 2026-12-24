@@ -3,7 +3,7 @@
 import type { Db, Query } from "@/lib/booking/store";
 import { prepare } from "@/lib/booking/store";
 import { hashOf, newToken } from "./tokens";
-export type Actor = "coach" | "client" | "assistant";
+export type Actor = "coach" | "client" | "assistant" | "site"; // site: the site keeping time by itself
 export type Status = "active" | "paused";
 /** `invited`: a link is out and still works. `expired`: it ran out before they used it. */
 export type Client = { id: string; name: string; contact: string; status: Status; joined: boolean; invite: "none" | "waiting" | "expired"; inviteEnds: string | null; lastSeen: string | null; credits: number };

@@ -7,7 +7,7 @@ export type Day = { date: string; halves: Half[] }; // no halves means nothing i
 export type Booked = { date: string; start: number; minutes: number };
 export type Request = { program: string; date: string; start: number; minutes: number; key: string };
 export type Refusal = { ok: false; code: string; message: string };
-export type Feed = { hours: "sample" | "device" | "dre"; private: boolean; badLink: boolean; paused: boolean; hoursSet: boolean; usesCredits: boolean; timeZone: string; place: string; leadHours: number; cancelHours: number; first: string; last: string; days: Day[] };
+export type Feed = { hours: "sample" | "device" | "dre"; private: boolean; badLink: boolean; paused: boolean; hoursSet: boolean; usesCredits: boolean; approve: boolean; lateUses: boolean; timeZone: string; place: string; leadHours: number; cancelHours: number; first: string; last: string; days: Day[] };
 const S = BOOKING.step;
 /** Which private group a link belongs to. null is the public. */
 export const groupFor = (s: Settings, key?: string | null): Group | null => (key && s.groups.find((g) => g.key === key)) || null;
@@ -18,6 +18,8 @@ export function visible(s: Settings, g: Group | null, date: string): number[] {
   const priv = new Set(s.groups.flatMap((x) => offered(s, x.id, x.week, date))), pub = offered(s, "open", s.open, date).filter((t) => !priv.has(t));
   return [...new Set(g ? [...offered(s, g.id, g.week, date), ...(g.alsoOpen ? pub : [])] : pub)].sort((a, b) => a - b);
 }
+/** Every half hour Dre offers anyone that day. For his eyes only. */
+export const allHours = (s: Settings, date: string) => new Set([...offered(s, "open", s.open, date), ...s.groups.flatMap((g) => offered(s, g.id, g.week, date))]);
 const rnd = (t: string) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 /** Sample calendar only: pretend some times are gone so testers see every state. */
 const pretendTaken = (d: string, t: number) => { const busy = 0.18 + rnd(d + "b") * 0.55; return rnd(d + "f") < 0.09 || rnd(`${d}h${Math.floor(t / 60)}`) < busy * 0.72 || rnd(`${d}m${t}`) < busy * 0.3; };
@@ -46,6 +48,6 @@ export const canCancel = (startsAt: string, cancelHours: number, now = Date.now(
 /** Everything the booking page is told. Group names, other links and other people's hours never leave here. */
 export function feed(s: Settings, key: string | null, booked: Booked[], from: string, to: string, hours: Feed["hours"], now = Date.now()): Feed {
   const g = groupFor(s, key), w = frame(s, now), week = (x: Range[][]) => x.some((d) => d.length), some = (g: Group | null) => g ? week(g.week) || s.extra.some((e) => e.who === g.id && e.date >= w.first) : week(s.open) || s.extra.some((e) => e.who === "open" && e.date >= w.first);
-  return { hours, private: !!g, badLink: !!key && !g, paused: s.paused, hoursSet: some(g) || (!!g?.alsoOpen && some(null)), usesCredits: !g || g.credits, timeZone: s.timeZone, place: s.place, leadHours: s.leadHours, cancelHours: s.cancelHours, first: w.first, last: w.last, days: days(s, g, booked, from, to, now) };
+  return { hours, private: !!g, badLink: !!key && !g, paused: s.paused, hoursSet: some(g) || (!!g?.alsoOpen && some(null)), usesCredits: !g || g.credits, approve: s.approve, lateUses: s.lateUses, timeZone: s.timeZone, place: s.place, leadHours: s.leadHours, cancelHours: s.cancelHours, first: w.first, last: w.last, days: days(s, g, booked, from, to, now) };
 }
 export const practiceRef = (r: Request) => `PRACTICE-${Math.floor(rnd(`${r.key}|${r.date}|${r.start}|${r.minutes}`) * 36 ** 5).toString(36).toUpperCase().padStart(5, "0")}`;

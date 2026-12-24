@@ -1,6 +1,6 @@
 # Next phase: client accounts, real credits, real bookings
 
-Status 2026-12-24: decisions made, step 1 (accounts) live and tested on the owner's phone. Step 2 (credits) live. Next: step 3 (real bookings). The full brief is sections 15, 16, 22, 23 and 24 of `MASTER-PROMPT.md`; `CLAUDE.md` wins where they differ.
+Status 2026-12-24: decisions made, step 1 (accounts) live and tested on the owner's phone. Step 2 (credits) live. Step 3 (real bookings) built, waiting for the owner's review. Next: step 4 (client home). The full brief is sections 15, 16, 22, 23 and 24 of `MASTER-PROMPT.md`; `CLAUDE.md` wins where they differ.
 
 ## Goal
 A client signs in, sees their credits, and books a real session that Dre sees. Two people can never get the same time, and credits can never go wrong.
@@ -65,3 +65,10 @@ Two people booking the same time at once, partial overlaps, double tap, not enou
 - Invite: 256 random bits, after the `#` so it stays out of server logs and message previews cannot use it up. Stored hashed, 7 days, one live link per client, used up only when the passkey is saved.
 - Sessions: random token, stored hashed, 90 days, checked against the client on every request, so pausing works at once.
 - Preview builds never use the live database: `store.ts` ignores `DATABASE_URL` when `VERCEL_ENV` is `preview`, unless `PREVIEW_DATABASE_URL` is set.
+
+## Step 3 design (bookings)
+- A booking's id is the key the browser made for that try, so a retry finds the same booking. All changes to bookings take turns behind one lock, and an exclusion constraint backs that up.
+- States: asked, booked, declined, cancelled, late, noshow. Exact moments are stored; Dre's time zone is only for showing them. The cancel rule is copied onto each booking, so changing the setting never changes a deal already made.
+- A late cancel frees the time and keeps the credits used, if `lateUses` is on. The page says which will happen, and the server refuses if the deadline passed in between.
+- A request nobody answers before its start time is let go and the credits return (actor `site`).
+- Not built yet: Dre booking for a client himself, moving a session, alerts to anyone.

@@ -20,7 +20,11 @@ export const db: Db = Object.assign(((sql, values) => live().query(sql, values a
 const ready = new WeakMap<Query, Promise<unknown>>();
 export function prepare(q: Db) { let p = ready.get(q); if (!p) { p = migrate(q, q.tx); ready.set(q, p); p.catch(() => ready.delete(q)); } return p; }
 export async function readSettings(q: Db): Promise<{ version: number; settings: Settings }> {
-  await prepare(q); const [r] = (await q("select version, data from coach_settings where id = 1")).rows;
+  await prepare(q); return settingsIn(q);
+}
+/** The same, from inside a step that is already running. `hold` keeps Dre's rules still until that step is finished. */
+export async function settingsIn(t: Query, hold = false): Promise<{ version: number; settings: Settings }> {
+  const [r] = (await t(`select version, data from coach_settings where id = 1${hold ? " for share" : ""}`)).rows;
   return r ? { version: Number(r.version), settings: Settings.parse(r.data) } : { version: 0, settings: SAMPLE };
 }
 /** Saves only if nobody saved in between. Every version is kept, so a mistake can be brought back. */

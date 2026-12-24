@@ -99,9 +99,9 @@ export default function Site() {
       <section id="book" className="band book"><div className="wrap"><h2>Get to work</h2>
         <div className="bk"><label htmlFor="bk-program">Training</label><select id="bk-program" value={chosen} onChange={(e) => setChosen(+e.target.value)}>{PROGRAMS.map((p, i) => <option key={p.pic} value={i}>{p.name}</option>)}</select>
           <div className="len" role="group" aria-label="Session length">{[30, 60].map((n) => <button key={n} id={`len-${n}`} aria-pressed={mins === n} onClick={() => setMins(n)}>{n} minutes</button>)}</div>
-          <a className="cta" href={`/book?program=${PROGRAMS[chosen].pic}&minutes=${mins}`}>Open the calendar</a><p className="note">Practice calendar for now. It books nothing real yet.</p><p className="spot">New here? <a href="/request">Ask Dre for a spot</a></p></div></div></section>
+          <a className="cta" href={`/book?program=${PROGRAMS[chosen].pic}&minutes=${mins}`}>Open the calendar</a><p className="spot">New here? <a href="/request">Ask Dre for a spot</a></p></div></div></section>
     </main>
-    <footer className="band"><div className="wrap"><Mark /><p>A.S. Athletics. Always Striving.</p><p className="note">Preview build. The calendar is for practice until booking is switched on.</p></div></footer>
+    <footer className="band"><div className="wrap"><Mark /><p>A.S. Athletics. Always Striving.</p><p className="note">Preview build. Some words and pictures are placeholders.</p></div></footer>
     <button id="sound" aria-pressed={sound} aria-label={sound ? "Turn gym sounds off" : "Turn gym sounds on"} onClick={() => { const v = !sound; setS(v); setSound(v); if (v) setTimeout(() => clink(), 120); }}><i /><i /><i /><i /><span>{sound ? "Sound on" : "Sound off"}</span></button>
   </div>;
 }

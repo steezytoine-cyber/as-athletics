@@ -1,4 +1,5 @@
 import { type Booked, check, type Feed, feed, groupFor, practiceRef, type Refusal, type Request } from "./engine";
+import type { Session } from "./sessions";
 import { Settings } from "./settings";
 import { addDays } from "./time";
 // The browser's side. With no database connected, hours saved at /coach live on that device and the same rules run right here.
@@ -12,6 +13,10 @@ const headers = (link: string): Record<string, string> => (link ? { [HEAD]: link
 export async function loadFeed(link: string): Promise<Feed> {
   const from = new Date(Date.now() - 864e5).toISOString().slice(0, 10), to = addDays(from, 183), r = await fetch(`/api/booking/availability?from=${from}&to=${to}`, { headers: headers(link) }); if (!r.ok) throw new Error("feed");
   const f = await r.json() as Feed & { shared: boolean }, mine = f.shared ? null : readDevice(); return mine ? feed(mine, link, [], from, to, "device") : f;
+}
+/** The real thing: the server works out who you are from your sign-in. Throws only when no clear answer came back. */
+export async function reserveReal(link: string, req: Request): Promise<Refusal | { ok: true; session: Session; balance: number }> {
+  const r = await fetch("/api/booking/sessions", { method: "POST", headers: { "Content-Type": "application/json", ...headers(link) }, body: JSON.stringify(req) }); if (r.status >= 500) throw new Error("no answer"); return r.json();
 }
 export async function reserve(link: string, req: Request, on: Feed["hours"], booked: Booked[]): Promise<Result> {
   const mine = on === "device" ? readDevice() : null;

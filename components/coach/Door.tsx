@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { Go } from "@/components/client/Top";
 import { ask } from "@/lib/clients/browser";
-export const COACH: Go[] = [["Hours", "/coach"], ["Clients", "/coach/clients"], ["Calendar", "/book"]];
+export const COACH: Go[] = [["Sessions", "/coach/sessions"], ["Hours", "/coach"], ["Clients", "/coach/clients"], ["Calendar", "/book"]];
 /** The passcode box in front of every coach page. */
 export default function Door({ onIn }: { onIn: () => Promise<void> }) {
   const [pass, setPass] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
