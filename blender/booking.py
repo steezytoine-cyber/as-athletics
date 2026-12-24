@@ -64,3 +64,35 @@ if not ONLY or 'locker-in' in ONLY:
     W = bpy.data.worlds.new('w'); s.world = W; W.use_nodes = True; W.node_tree.nodes['Background'].inputs[0].default_value = (.5, .42, .3, 1); W.node_tree.nodes['Background'].inputs[1].default_value = .12
     light((0, .44, -.3), (1.0, .4), 34, (1, .76, .38), (0, -.5, -.8)); light((-.9, 1.1, 2.6), (1.4, 1.4), 170, (1, .9, .74), (0, -.2, -.8)); light((0, .93, -.35), (1.0, .4), 9, (1, .76, .38), (0, .5, -.8))
     s.render.resolution_x, s.render.resolution_y = 780, 1200; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.render.image_settings.file_format = 'PNG'; s.render.filepath = f'{OUTD}/locker-in.png'; bpy.ops.render.render(write_still=True); print('DONE locker-in', flush=True)
+# ---- The client's own locker (client home): a rod for their credits, a shelf for the next session, and the inside of the door with a card to stamp
+def paper():
+    m = M('paper'); fine = m.noise(70, 5, .7); big = m.noise(2.4, 8, .72, .6); ring = m.ramp(m.noise(1.5, 4, .6, 1.4), [(.5, 0), (.53, 1), (.57, 0)]); worn = m.ramp(m.math('MULTIPLY', m.edge(.05), m.math('ADD', m.noise(8, 5), .3)), [(.02, 0), (.12, 1)])
+    col = m.mix(m.ramp(big, [(.36, 0), (.66, 1)]), (.43, .32, .18), (.27, .18, .085)); col = m.mix(m.math('MULTIPLY', ring, .09), col, (.22, .13, .05)); col = m.mix(m.math('MULTIPLY', worn, .7), col, (.17, .1, .045)); col = m.mix(m.math('MULTIPLY', fine, .18), col, (.7, .58, .38))
+    m.set('Base Color', col); m.set('Metallic', 0.); m.set('Roughness', .92); m.bump(m.math('ADD', fine, big), .3, .01); return m.m
+def kettlebell(x, y, z, k, turn):
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kettlebell.py')).read().split("; print('polys'")[0].replace('reset(); ', '') # the same bell as the 3D journey
+    g = dict(globals()); exec(src, g); o = g['o']; o.matrix_world = Matrix.Translation((x, y+1.16*k, z)) @ Matrix.Rotation(math.radians(turn), 4, 'Y') @ Matrix.Rotation(-math.pi/2, 4, 'X') @ Matrix.Scale(k, 4)
+if not ONLY or 'home-door' in ONLY:
+    reset(); I = iron(); S = steel(); G = gold(); slab(LW, LH, .2, .03, I, 33, .05)
+    for y in (.86, -.6): put(slab(1.0, .1, .05, .03, I, 3.3+y), 0, y, .05)
+    for x in (-.56, .56): put(slab(.085, 1.78, .04, .03, I, 7.7+x), x, 0, .04)
+    for k in range(4): put(slab(.66, .085, .03, .02, I, 41+k*3.1), 0, -.71-k*.08, .045, 38)
+    put(slab(.88, 1.24, .012, .02, paper(), 0), 0, .13, .055, 0, -.8)
+    put(slab(.3, .075, .05, .015, G, 0, .012), 0, .735, .11); put(slab(.13, .06, .03, .02, S), 0, .79, .1)
+    for x in (-.56, .56):
+        for y in (-.9, .9): rivet(x, y, S, .022, .045)
+    shoot('home-door', LW, LH, 780, 1.55, 1.1, samples=48)
+if not ONLY or 'home-in' in ONLY:
+    reset(); I = iron(); S = steel(); G = gold(); R = rubber(0, .3); D = 1.0; H = math.pi/2
+    def wall(sx, sy, loc, rot, off): o = slab(sx+.12, sy+.12, .1, .02, I, off); o.location = loc; o.rotation_euler = rot; o.data.transform(Matrix.Translation((-off, 0, 0)))
+    wall(LW, LH, (0, 0, -D), (0, 0, 0), 5); wall(D, LH, (-LW/2, 0, -D/2), (0, H, 0), 9); wall(D, LH, (LW/2, 0, -D/2), (0, -H, 0), 14); wall(LW, D, (0, -LH/2, -D/2), (-H, 0, 0), 19); wall(LW, D, (0, LH/2, -D/2), (H, 0, 0), 23); wall(LW, D*.8, (0, .4, -D*.6), (-H, 0, 0), 27)
+    m = as_mark('mark', .66, .03, .03, G); m.location = (0, -.2, -D+.01)
+    o = lathe('rod', [(0, -.66), (.026, -.66), (.026, .66), (0, .66)], steel(True)); smooth(o); o.location = (0, .13, -.4)
+    for x in (-.64, .64): o = lathe('cup', [(0, -.03), (.07, -.03), (.07, .02), (.045, .035), (0, .035)], G); smooth(o); o.location = (x, .13, -.4)
+    r = .3; o = lathe('pl', [(.05, -.05), (r*.93, -.05), (r, -.03), (r, .03), (r*.93, .05), (.05, .05)], R); smooth(o); o.rotation_euler = (0, -H+.2, .13); o.location = (.27, -LH/2+r+.02, -.62)
+    o = lathe('rg', [(.05, -.056), (.1, -.056), (.1, .056), (.05, .056)], G); smooth(o); o.rotation_euler = (0, -H+.2, .13); o.location = (.27, -LH/2+r+.02, -.62)
+    kettlebell(-.2, -LH/2, -.38, .165, 14)
+    s = bpy.context.scene; s.cycles.samples = 56; s.cycles.use_denoising = True; c = bpy.data.cameras.new('c'); c.sensor_fit = 'VERTICAL'; c.lens_unit = 'FOV'; c.angle = 2*math.atan(LH/2/4.2); co = bpy.data.objects.new('c', c); co.location = (0, 0, 4.2); bpy.context.collection.objects.link(co); s.camera = co
+    W = bpy.data.worlds.new('w'); s.world = W; W.use_nodes = True; W.node_tree.nodes['Background'].inputs[0].default_value = (.5, .42, .3, 1); W.node_tree.nodes['Background'].inputs[1].default_value = .14
+    light((0, .3, -.62), (1.0, .3), 21, (1, .76, .38), (0, -.6, -.8)); light((-.9, 1.1, 2.6), (1.4, 1.4), 200, (1, .9, .74), (0, -.2, -.8)); light((0, .95, -.3), (1.0, .4), 15, (1, .76, .38), (0, .45, -.85))
+    s.render.resolution_x, s.render.resolution_y = 780, 1200; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.render.image_settings.file_format = 'PNG'; s.render.filepath = f'{OUTD}/home-in.png'; bpy.ops.render.render(write_still=True); print('DONE home-in', flush=True)

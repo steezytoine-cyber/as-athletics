@@ -1,12 +1,13 @@
 // Real sessions. Every way a booking can change is one function here, taking who did it, so Dre's page today and his assistant later follow the same rules.
 import type { Actor } from "@/lib/clients/clients";
 import { log } from "@/lib/clients/clients";
+import { type CreditLine, readCredits } from "@/lib/clients/credits";
 import { createHash, randomInt } from "node:crypto";
 import { BOOKING } from "./config";
 import { allHours, type Booked, canCancel, check, checkDre, groupFor, MOST_WEEKS, type Refusal, type Request } from "./engine";
 import type { Settings } from "./settings";
 import { type Db, prepare, type Query, settingsIn } from "./store";
-import { addDays, clock, nowIn, toInstant } from "./time";
+import { addDays, clock, nowIn, toInstant, weekday } from "./time";
 export type State = "asked" | "booked" | "declined" | "cancelled" | "late" | "noshow";
 /** `back`: the credits it took were returned. */
 export type Session = { id: string; ref: string; program: string; date: string; start: number; minutes: number; startsAt: string; endsAt: string; credits: number; state: State; cancelHours: number; lateUses: boolean; back: boolean };
@@ -154,6 +155,18 @@ export async function mySessions(q: Db, client: string, now = Date.now()): Promi
   await prepare(q); const tz = (await settingsIn(q)).settings.timeZone; await tidyUp(q, tz, now); const t = new Date(now).toISOString();
   const { rows } = await q(`(select ${FIELDS} from bookings b where client_id = $1 and ends_at > $2 order by starts_at limit 200) union all (select ${FIELDS} from bookings b where client_id = $1 and ends_at <= $2 order by starts_at desc limit 30)`, [client, t]);
   return { balance: await balanceOf(q, client), sessions: rows.map((r) => shape(r, tz)).sort((a, b) => a.startsAt.localeCompare(b.startsAt)) };
+}
+/** How many weeks of work the client's home page shows. */
+export const WORK_WEEKS = 12;
+/** `total`: sessions trained, ever. `last`: the newest twelve, oldest first. `dropped`: ones still ahead that Dre had to cancel or turn down. */
+export type Home = { balance: number; lines: CreditLine[]; sessions: Session[]; place: string; timeZone: string; today: string; total: number; last: string[]; weeks: { from: string; n: number }[]; dropped: Session[] };
+/** Everything on one client's home page, in one go. The caller must already know this client id is theirs to see. */
+export async function myHome(q: Db, client: string, now = Date.now()): Promise<Home> {
+  const { balance, sessions } = await mySessions(q, client, now), { settings: s } = await settingsIn(q), t = new Date(now).toISOString(), { lines } = await readCredits(q, client);
+  const done = (await q("select starts_at from bookings where client_id = $1 and status = 'booked' and ends_at <= $2 order by starts_at", [client, t])).rows.map((r) => nowIn(s.timeZone, new Date(r.starts_at as string).getTime()).date);
+  const dropped = (await q(`select ${FIELDS} from bookings b where b.client_id = $1 and b.starts_at > $2 and b.status in ('cancelled', 'declined') and (select h.actor from client_history h where h.client_id = b.client_id and h.what in ('session cancelled', 'session declined') and h.detail->>'booking' = b.id::text order by h.id desc limit 1) in ('coach', 'assistant') order by b.starts_at limit 30`, [client, t])).rows.map((r) => shape(r, s.timeZone));
+  const today = nowIn(s.timeZone, now).date, week = addDays(today, -weekday(today)), weeks = Array.from({ length: WORK_WEEKS }, (_, i) => { const from = addDays(week, 7 * (i + 1 - WORK_WEEKS)), to = addDays(from, 7); return { from, n: done.filter((d) => d >= from && d < to).length }; });
+  return { balance, lines, sessions, place: s.place, timeZone: s.timeZone, today, total: done.length, last: done.slice(-12), weeks, dropped };
 }
 export async function mySession(q: Db, client: string, id: string): Promise<Session | null> { await prepare(q); const r = await find(q, id); return r && r.client_id === client ? shape(r, (await settingsIn(q)).settings.timeZone) : null; }
 async function full(q: Query, s: Settings, where: string, values: unknown[]): Promise<CoachSession[]> {
