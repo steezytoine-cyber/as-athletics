@@ -8,3 +8,4 @@ preview/dist
 docs/references
 .vercel
 __pycache__/
+.test

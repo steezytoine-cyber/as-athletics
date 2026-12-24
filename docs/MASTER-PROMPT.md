@@ -1,3 +1,5 @@
+> **Changed 2026-12-24 by Dre:** nothing on this site may name, link to or connect with Canvas Training. Skip Part III and Phase 4 below. See `CLAUDE.md` for what replaced them.
+
 
 # A.S. ATHLETICS
 ## Digital Flagship Experience, Intelligent Booking Infrastructure & Athletic Performance Ecosystem

@@ -15,6 +15,15 @@ npm run dev
 
 Then open http://localhost:3000.
 
+## Dre's hours
+
+Go to `/coach` on the site. Hours, private links, time off, training spot, cancellation and notice all change there, any time, with no code.
+
+Until these two things are set in Vercel, changes at `/coach` stay on the device that made them:
+
+1. A Postgres database connected to the project. It adds `DATABASE_URL` by itself.
+2. An environment variable called `COACH_PASSCODE`, 12 characters or longer. That is what Dre signs in with. Changing it signs everyone out.
+
 ## Change things
 
 - Wording, programs and sample numbers: `components/site/content.ts`

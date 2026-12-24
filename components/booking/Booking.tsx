@@ -4,20 +4,19 @@ import { AS_PATH, PROGRAMS } from "@/components/site/content";
 import { clack, clink, setSound, tap, thud } from "@/components/site/sound";
 import { BOOKING, creditsFor } from "@/lib/booking/config";
 import { type Entry, balance, post } from "@/lib/booking/ledger";
-import type { Day, Half, Result } from "@/lib/booking/provider";
+import { linkFromUrl, loadFeed, reserve, type Result } from "@/lib/booking/client";
+import { canCancel, type Day, type Feed, fits as canStart } from "@/lib/booking/engine";
 import { addDays, clock, iso, longDate, toInstant, weekday, zoneName } from "@/lib/booking/time";
 
-type Booked = { ref: string; program: number; date: string; start: number; minutes: number; credits: number; startsAt: string; endsAt: string; cancelled?: boolean };
+type Booked = { ref: string; program: number; date: string; start: number; minutes: number; credits: number; startsAt: string; endsAt: string; cancelHours?: number; cancelled?: boolean };
 type Saved = { ledger: Entry[]; booked: Booked[] };
-type Feed = { timeZone: string; first: string; last: string; days: Day[]; mode: string };
-const KEY = "as-practice-booking-1", TZ = BOOKING.timeZone, STEP = BOOKING.step, WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const KEY = "as-practice-booking-1", STEP = BOOKING.step, WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const fresh = (): Saved => ({ ledger: post([], { type: "issue", credits: BOOKING.practiceCredits, why: "Practice credits" }), booked: [] });
 const load = (): Saved => { try { const s = JSON.parse(localStorage.getItem(KEY) || "") as Saved; if (Array.isArray(s.ledger) && Array.isArray(s.booked) && s.ledger.length) return s; } catch { /* first visit, or storage is off */ } return fresh(); };
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const short = (d: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(`${d}T00:00:00Z`));
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const span = (a: number, m: number) => `${clock(a)} to ${clock(a + m)}`;
-const canStart = (h: Half[], at: number, minutes: number) => { for (let t = at; t < at + minutes; t += STEP) if (!h.some((x) => x.at === t && x.open)) return false; return true; };
 const Mark = () => <svg viewBox="220 90 740 325" aria-hidden="true"><path d={AS_PATH} fill="none" stroke="currentColor" strokeWidth={11} /></svg>;
 
 /** Credits as plates on a bar. The ones this session uses slide off and light up. */
@@ -30,22 +29,23 @@ function Bar({ have, need }: { have: number; need: number }) {
 export default function Booking() {
   const [feed, setFeed] = useState<Feed | null>(null), [bad, setBad] = useState(false), [saved, setSaved] = useState<Saved>({ ledger: [], booked: [] });
   const [program, setProgram] = useState(0), [minutes, setMinutes] = useState(60), [view, setView] = useState<"month" | "week">("month"), [cur, setCur] = useState(""), [date, setDate] = useState(""), [start, setStart] = useState<number | null>(null);
-  const [stage, setStage] = useState<"" | "review" | "sending" | "done">(""), [err, setErr] = useState(""), [done, setDone] = useState<Booked | null>(null), [ask, setAsk] = useState(""), [sound, setS] = useState(false), [here, setHere] = useState(TZ);
+  const [stage, setStage] = useState<"" | "review" | "sending" | "done">(""), [err, setErr] = useState(""), [done, setDone] = useState<Booked | null>(null), [ask, setAsk] = useState(""), [sound, setS] = useState(false), [here, setHere] = useState("");
+  const TZ = feed?.timeZone ?? "America/Chicago", link = useRef("");
   const board = useRef<HTMLDivElement>(null), scene = useRef<HTMLDivElement>(null), dlg = useRef<HTMLDialogElement>(null), stack = useRef<HTMLElement>(null), key = useRef(""), turning = useRef(false);
 
   const pull = useCallback(async () => {
-    try { const a = new Date(Date.now() - 864e5).toISOString().slice(0, 10), r = await fetch(`/api/booking/availability?from=${a}&to=${addDays(a, BOOKING.daysAhead + 3)}`); if (!r.ok) throw 0; const f = await r.json() as Feed; setFeed(f); setBad(false); return f; } catch { setBad(true); return null; }
+    try { const f = await loadFeed(link.current); setFeed(f); setBad(false); return f; } catch { setBad(true); return null; }
   }, []);
   useEffect(() => {
     const q = new URLSearchParams(location.search), i = PROGRAMS.findIndex((p) => p.pic === q.get("program")), m = Number(q.get("minutes")); if (i >= 0) setProgram(i); if (creditsFor(m)) setMinutes(m);
-    setSaved(load()); setHere(Intl.DateTimeFormat().resolvedOptions().timeZone || TZ); void pull().then((f) => { if (f) setCur(f.first); });
+    setSaved(load()); setHere(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); link.current = linkFromUrl(); void pull().then((f) => { if (f) setCur(f.first); });
   }, [pull]);
   useEffect(() => { if (saved.ledger.length) try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* storage is off, keep going */ } }, [saved]);
 
   // your own sessions sit on top of the feed, so you can never book over yourself
   const days = useMemo(() => { const m = new Map<string, Day>(); for (const d of feed?.days ?? []) { const mine = saved.booked.filter((b) => !b.cancelled && b.date === d.date); m.set(d.date, mine.length ? { ...d, halves: d.halves.map((h) => mine.some((b) => h.at >= b.start && h.at < b.start + b.minutes) ? { ...h, open: false } : h) } : d); } return m; }, [feed, saved.booked]);
   const open = useCallback((d: string, len = minutes) => { const h = days.get(d)?.halves ?? []; return h.filter((x) => canStart(h, x.at, len)).map((x) => x.at); }, [days, minutes]);
-  const mineOn = (d: string) => saved.booked.filter((b) => !b.cancelled && b.date === d), bal = useMemo(() => balance(saved.ledger), [saved.ledger]), need = creditsFor(minutes) ?? 0;
+  const mineOn = (d: string) => saved.booked.filter((b) => !b.cancelled && b.date === d), bal = useMemo(() => balance(saved.ledger), [saved.ledger]), free = feed?.usesCredits === false, need = free ? 0 : creditsFor(minutes) ?? 0, empty = !!feed && (feed.paused || !feed.hoursSet);
 
   const cells = useMemo(() => { if (!cur) return []; if (view === "week") { const s = addDays(cur, -weekday(cur)); return Array.from({ length: 7 }, (_, i) => addDays(s, i)); }
     const [y, m] = cur.split("-").map(Number), one = iso(y, m - 1, 1), n = new Date(Date.UTC(y, m, 0)).getUTCDate(), pad = weekday(one); const all = [...Array<string>(pad).fill(""), ...Array.from({ length: n }, (_, i) => addDays(one, i))]; while (feed && all.length > 7 && (all[6] || "") < feed.first) all.splice(0, 7); /* weeks that are already over drop off the wall */ return all; }, [cur, view, feed]);
@@ -65,17 +65,17 @@ export default function Booking() {
   const review = () => { if (start === null) return; key.current = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`; setErr(""); setStage("review"); clink(); tap(14); dlg.current?.showModal(); };
   const shut = () => { dlg.current?.close(); };
   const lock = async () => {
-    if (start === null || stage !== "review" || bal.available < need) return; setStage("sending"); setErr(""); tap(16); const id = key.current; let l: Entry[];
-    try { l = post(saved.ledger, { type: "reserve", credits: need, booking: id, why: "Held while the time is checked" }); } catch { setStage("review"); setErr("You don’t have enough credits for this one."); return; }
-    setSaved((s) => ({ ...s, ledger: l })); let r: Result | { ok: false; code: string; message: string };
-    try { r = await (await fetch("/api/booking/sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ program: PROGRAMS[program].pic, date, start, minutes, key: id }) })).json(); } catch { r = { ok: false, code: "offline", message: "No connection, so nothing was booked. Try again." }; }
-    if (!r.ok) { setSaved((s) => ({ ...s, ledger: post(l, { type: "release", credits: need, booking: id, why: "Not booked, credits returned" }) })); setErr(r.message); key.current = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`; setStage("review"); if (r.code !== "offline") void pull(); return; }
-    const b: Booked = { ref: r.ref, program, date, start, minutes, credits: need, startsAt: r.startsAt, endsAt: r.endsAt };
-    setSaved((s) => ({ ledger: post(l, { type: "use", credits: need, booking: id, why: `${minutes} minute session, ${r.ref}` }), booked: [...s.booked, { ...b, key: id } as Booked] })); setDone(b); setStage("done"); thud(); clack(); tap([30, 40, 60]);
+    if (start === null || stage !== "review" || bal.available < need) return; setStage("sending"); setErr(""); tap(16); const id = key.current; let l: Entry[] = saved.ledger;
+    if (need) try { l = post(saved.ledger, { type: "reserve", credits: need, booking: id, why: "Held while the time is checked" }); } catch { setStage("review"); setErr("You don’t have enough credits for this one."); return; }
+    setSaved((s) => ({ ...s, ledger: l })); let r: Result;
+    try { r = await reserve(link.current, { program: PROGRAMS[program].pic, date, start, minutes, key: id }, feed?.hours ?? "sample", saved.booked.filter((b) => !b.cancelled)); } catch { r = { ok: false, code: "offline", message: "No connection, so nothing was booked. Try again." }; }
+    if (!r.ok) { if (need) setSaved((s) => ({ ...s, ledger: post(l, { type: "release", credits: need, booking: id, why: "Not booked, credits returned" }) })); setErr(r.message); key.current = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`; setStage("review"); if (r.code !== "offline") void pull(); return; }
+    const b: Booked = { ref: r.ref, program, date, start, minutes, credits: need, startsAt: r.startsAt, endsAt: r.endsAt, cancelHours: feed?.cancelHours };
+    setSaved((s) => ({ ledger: !need ? l : post(l, { type: "use", credits: need, booking: id, why: `${minutes} minute session, ${r.ref}` }), booked: [...s.booked, { ...b, key: id } as Booked] })); setDone(b); setStage("done"); thud(); clack(); tap([30, 40, 60]);
   };
-  const cancel = (b: Booked) => { const id = (b as Booked & { key: string }).key; setSaved((s) => ({ ledger: post(s.ledger, { type: "release", credits: b.credits, booking: id, why: `Cancelled ${b.ref}, credits returned` }), booked: s.booked.map((x) => x.ref === b.ref ? { ...x, cancelled: true } : x) })); setAsk(""); clack(); tap(20); };
+  const late = (b: Booked) => !canCancel(b.startsAt, b.cancelHours ?? feed?.cancelHours ?? 24), cancel = (b: Booked) => { if (late(b)) return setAsk(""); const id = (b as Booked & { key: string }).key; setSaved((s) => ({ ledger: !b.credits ? s.ledger : post(s.ledger, { type: "release", credits: b.credits, booking: id, why: `Cancelled ${b.ref}, credits returned` }), booked: s.booked.map((x) => x.ref === b.ref ? { ...x, cancelled: true } : x) })); setAsk(""); clack(); tap(20); };
   const ics = (b: Booked) => { const z = (s: string) => s.replace(/[-:]|\.\d{3}/g, ""), t = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//A.S. Athletics//Practice//EN", "BEGIN:VEVENT", `UID:${b.ref}@as-athletics`, `DTSTAMP:${z(new Date().toISOString())}`, `DTSTART:${z(b.startsAt)}`, `DTEND:${z(b.endsAt)}`, `SUMMARY:PRACTICE ONLY: ${PROGRAMS[b.program].name} with Dre`, "DESCRIPTION:Test booking from the A.S. Athletics preview site. No real session is booked.", "END:VEVENT", "END:VCALENDAR"].join("\r\n"), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/calendar" })); a.download = `${b.ref}.ics`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
-  const local = (d: string, at: number) => here === TZ ? "" : new Intl.DateTimeFormat("en-US", { timeZone: here, weekday: "short", hour: "numeric", minute: "2-digit" }).format(toInstant(d, at, TZ));
+  const local = (d: string, at: number) => !here || here === TZ ? "" : new Intl.DateTimeFormat("en-US", { timeZone: here, weekday: "short", hour: "numeric", minute: "2-digit" }).format(toInstant(d, at, TZ));
 
   // the weight stack: each open start is a slab, runs that cannot be picked fold into one thin plate
   const halves = days.get(date)?.halves ?? [], starts = open(date), rows: { at: number; to: number; kind: "open" | "taken" | "short" | "mine" }[] = [];
@@ -86,11 +86,12 @@ export default function Booking() {
   return <div className="as bk-page">
     <header className="past"><a className="logo" href="/" aria-label="A.S. Athletics home"><Mark /></a><a className="back" href="/">Back to the gym</a></header>
     <main className="bk-main">
-      <div className="bk-top"><h1>Pick your time</h1><p className="practice"><b>Practice calendar.</b> These times are samples. Nothing you pick here books a real session.</p></div>
-      <div className="bk-set">
+      <div className="bk-top"><h1>Pick your time</h1><p className="practice"><b>Practice calendar.</b> {feed?.hours === "device" ? "These are the hours saved on this device." : feed?.hours === "dre" ? "These are Dre’s hours, but booking isn’t switched on yet." : "These times are samples."} Nothing you pick here books a real session.</p></div>
+      {feed?.badLink && <p className="tell" role="alert">That private link isn’t active any more, so ask Dre for a new one. Below are the hours open to everyone.</p>}{feed?.private && <p className="tell">You’re on your private link. These hours are only for you and the people Dre shared it with.</p>}
+      <div className={`bk-set${free ? " free" : ""}`}>
         <label htmlFor="program"><span>Training</span><select id="program" value={program} onChange={(e) => { setProgram(+e.target.value); clink(.6); tap(); }}>{PROGRAMS.map((p, i) => <option key={p.pic} value={i}>{p.name}</option>)}</select></label>
-        <div role="group" aria-label="Session length" className="lens">{BOOKING.sessions.map((s) => <button key={s.minutes} id={`len-${s.minutes}`} aria-pressed={minutes === s.minutes} onClick={() => pickLength(s.minutes)}><b>{s.minutes} min</b><span>{plural(s.credits, "credit")}</span></button>)}</div>
-        <Bar have={bal.available} need={start === null ? 0 : need} />
+        <div role="group" aria-label="Session length" className="lens">{BOOKING.sessions.map((s) => <button key={s.minutes} id={`len-${s.minutes}`} aria-pressed={minutes === s.minutes} onClick={() => pickLength(s.minutes)}><b>{s.minutes} min</b>{!free && <span>{plural(s.credits, "credit")}</span>}</button>)}</div>
+        {!free && <Bar have={bal.available} need={start === null ? 0 : need} />}
       </div>
       <div className="bk-floor">
         <section className="wall" aria-label="Pick a day">
@@ -106,7 +107,7 @@ export default function Booking() {
           <p className="key">The taller the block, the more open times that day.</p>
         </section>
         <section className="tower" ref={stack} aria-label="Pick a time">
-          <h2>{date ? longDate(date) : "Pick a day"}</h2><p className="sub">{!date ? "Its open times load up here." : starts.length ? `${plural(starts.length, "time")} open for ${minutes} minutes. ${zone}.` : `No ${minutes} minute times left. Try another day${minutes > 30 ? " or a shorter session" : ""}.`}</p>
+          <h2>{empty ? feed.paused ? "Taking a break" : "Hours coming soon" : date ? longDate(date) : "Pick a day"}</h2><p className="sub">{empty ? feed.paused ? "Dre isn’t taking bookings right now. Check back soon." : "Dre is still setting his schedule. His open times will load up here as soon as he posts them." : !date ? "Its open times load up here." : starts.length ? `${plural(starts.length, "time")} open for ${minutes} minutes. ${zone}.` : `No ${minutes} minute times left. Try another day${minutes > 30 ? " or a shorter session" : ""}.`}</p>
           <div className={`rig${date ? "" : " idle"}`}><i className="rod a" /><i className="rod b" />
             <ol key={date || "none"}>{!date ? Array.from({ length: 7 }, (_, i) => <li key={i} className="slab blank" />) : rows.map((r, i) => { const label = !i || part(rows[i - 1].at) !== part(r.at) ? part(r.at) : "", on = r.kind === "open" && start !== null && r.at >= start && r.at < start + minutes, up = chosen >= 0 && r.at < start! + minutes;
               return <li key={r.at} className={`${r.kind}${on ? " on" : ""}${up ? " up" : ""}`} style={{ "--n": i } as React.CSSProperties}>{label && <h3>{label}</h3>}
@@ -115,15 +116,15 @@ export default function Booking() {
         </section>
       </div>
       <section className="mine"><h2>Your sessions</h2>{coming.length ? <ul>{coming.map((b) => <li key={b.ref}><div><b>{longDate(b.date)}, {span(b.start, b.minutes)}</b><span>{PROGRAMS[b.program].name}. {b.ref}</span></div>
-          {ask === b.ref ? <div className="sure"><span>Cancel it? Your {plural(b.credits, "credit")} will come back.</span><button id={`yes-${b.ref}`} onClick={() => cancel(b)}>Yes, cancel</button><button id={`keep-${b.ref}`} onClick={() => setAsk("")}>Keep it</button></div> : <div className="sure"><button id={`ics-${b.ref}`} onClick={() => ics(b)}>Add to calendar</button><button id={`cancel-${b.ref}`} onClick={() => setAsk(b.ref)}>Cancel</button></div>}</li>)}</ul> : <p className="note">Practice sessions you lock in will show here. They stay on this device only.</p>}
+          {ask === b.ref ? <div className="sure"><span>{b.credits ? `Cancel it? Your ${plural(b.credits, "credit")} will come back.` : "Cancel it?"}</span><button id={`yes-${b.ref}`} onClick={() => cancel(b)}>Yes, cancel</button><button id={`keep-${b.ref}`} onClick={() => setAsk("")}>Keep it</button></div> : <div className="sure"><button id={`ics-${b.ref}`} onClick={() => ics(b)}>Add to calendar</button>{late(b) ? <span>{Date.parse(b.startsAt) < Date.now() ? "Done" : `Under ${b.cancelHours ?? 24} hours away, so it can’t be cancelled`}</span> : <button id={`cancel-${b.ref}`} onClick={() => setAsk(b.ref)}>Cancel</button>}</div>}</li>)}</ul> : <p className="note">Practice sessions you lock in will show here. They stay on this device only.</p>}
         <details><summary>Credit history</summary><ol>{[...saved.ledger].reverse().map((e) => <li key={e.id}><span>{e.why}</span><b>{e.type === "issue" || e.type === "release" ? "+" : e.type === "reserve" ? "held " : "used "}{e.credits}</b></li>)}</ol><button id="reset" onClick={() => { setSaved(fresh()); setAsk(""); clack(); }}>Start the practice over</button></details></section>
     </main>
     <div className={`dock${start === null ? "" : " up"}`} inert={start === null}><p><b>{start === null ? "" : span(start, minutes)}</b><span>{date && longDate(date)}. {P.name}</span></p><button id="review" className="cta" onClick={review}>Review it</button></div>
     <dialog ref={dlg} className={stage} aria-labelledby="dlg-h" onClose={() => { if (stage === "done") { setStart(null); void pull(); } setStage(""); }} onClick={(e) => { if (e.target === dlg.current && stage !== "sending") shut(); }}>
-      {stage === "done" && done ? <div className="card win"><div className="stamp" aria-hidden="true"><span>{longDate(done.date).split(", ")[1].split(" ")[0].slice(0, 3)}</span><b>{+done.date.slice(8)}</b><span>{clock(done.start)}</span></div><div><h2 id="dlg-h">Locked in</h2><p>{longDate(done.date)}, {span(done.start, done.minutes)}. {PROGRAMS[done.program].name} with Dre.</p><p className="ref">{done.ref}</p><p className="note">This was practice, so no real session is booked.</p><Bar have={bal.available} need={0} />
+      {stage === "done" && done ? <div className="card win"><div className="stamp" aria-hidden="true"><span>{longDate(done.date).split(", ")[1].split(" ")[0].slice(0, 3)}</span><b>{+done.date.slice(8)}</b><span>{clock(done.start)}</span></div><div><h2 id="dlg-h">Locked in</h2><p>{longDate(done.date)}, {span(done.start, done.minutes)}. {PROGRAMS[done.program].name} with Dre.</p><p className="ref">{done.ref}</p><p className="note">This was practice, so no real session is booked.</p>{!free && <Bar have={bal.available} need={0} />}
           <div className="acts2"><button id="again" className="cta" onClick={shut}>Done</button><button id="done-ics" className="ghost" onClick={() => ics(done)}>Add to calendar</button></div></div></div>
-      : start !== null && <div className="card"><h2 id="dlg-h">Check it over</h2><dl><div><dt>Training</dt><dd>{P.name}, {minutes} minutes</dd></div><div><dt>Coach</dt><dd>Dre</dd></div><div><dt>When</dt><dd>{longDate(date)}<br />{span(start, minutes)}{local(date, start) && <small>{local(date, start)} where you are</small>}</dd></div><div><dt>Where</dt><dd>Canvas Training<small>Address to be confirmed</small></dd></div><div><dt>Cancelling</dt><dd>Dre’s policy goes here before launch</dd></div></dl>
-          <Bar have={stage === "sending" ? bal.available + need : bal.available} need={need} />{stage !== "sending" && bal.available < need && <p className="err">You’re short on credits. On the live site you’d get more through Canvas Training or Dre. To keep testing, open Credit history and start the practice over.</p>}{err && <p className="err" role="alert">{err}</p>}
+      : start !== null && <div className="card"><h2 id="dlg-h">Check it over</h2><dl><div><dt>Training</dt><dd>{P.name}, {minutes} minutes</dd></div><div><dt>Coach</dt><dd>Dre</dd></div><div><dt>When</dt><dd>{longDate(date)}<br />{span(start, minutes)}{local(date, start) && <small>{local(date, start)} where you are</small>}</dd></div><div><dt>Where</dt><dd>{feed?.place || "Dre will confirm the spot with you"}</dd></div><div><dt>Cancelling</dt><dd>{feed?.cancelHours ? `At least ${feed.cancelHours} hours before it starts` : "Any time before it starts"}{feed && !canCancel(toInstant(date, start, TZ).toISOString(), feed.cancelHours) && <small className="warn">This one starts sooner than that, so it can’t be cancelled once it’s locked in.</small>}</dd></div></dl>
+          {!free && <Bar have={stage === "sending" ? bal.available + need : bal.available} need={need} />}{stage !== "sending" && bal.available < need && <p className="err">You’re short on credits. On the live site you’d get more from Dre. To keep testing, open Credit history and start the practice over.</p>}{err && <p className="err" role="alert">{err}</p>}
           <div className="acts2"><button id="lock" className="cta" disabled={stage === "sending" || bal.available < need} onClick={() => void lock()}>{stage === "sending" ? "Checking" : "Lock it in"}</button><button id="change" className="ghost" disabled={stage === "sending"} onClick={shut}>Change something</button></div><p className="note">Practice only. No real session, no payment.</p></div>}
     </dialog>
     <button id="sound" aria-pressed={sound} aria-label={sound ? "Turn gym sounds off" : "Turn gym sounds on"} onClick={() => { const v = !sound; setS(v); setSound(v); tap(); if (v) setTimeout(() => clink(), 120); }}><i /><i /><i /><i /><span>{sound ? "Sound on" : "Sound off"}</span></button>

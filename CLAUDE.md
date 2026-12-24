@@ -7,6 +7,7 @@ Read these before building: `docs/BUILD-PLAN.md`, then `docs/MASTER-PROMPT.md`. 
 - Tagline: Always Striving. Quote, word for word: "We'll never know our full potential unless we push ourselves to find it"
 - Logo: `public/as-logo.svg` is the approved logo file (owner's decision, 2026-12-23). Use it for everything.
 - GrokBot is Dre's own existing account. Build a swappable adapter; what his account supports is unknown.
+- Dre's answers, 2026-12-24: 30 min is 1 credit and 60 min is 2. Cancelling needs 24 hours. His hours are not known yet. **Canvas Training must not be named, linked or integrated anywhere on this site**, so Part III and Phase 4 of the master prompt are off. His other clients book through a neutral private link that shows hours only they can see. The public calendar must never reveal that private hours exist.
 - Haptics on taps and booking (visual pulse on iPhone). Gym sounds off until unmuted, small corner button.
 - Gritty, vintage, cinematic. The owner rejected the first version (`previous-version/`) as too basic. The hero equipment must be the baked Blender models in `public/models`.
 
@@ -34,5 +35,8 @@ One lead per job, so they do not fight each other.
 - `preview/`: `node preview/assets.mjs <blender out> public/models <names>` compresses models, `node preview/build.mjs` makes the one-page review build.
 - Placeholders waiting on Dre: portrait and story, services, client photos. Higgsfield is connected on the free plan (10 credits; a 5 second clip is 35). Ask before buying.
 - `/book`: `components/booking/Booking.tsx` and `app/book/book.css`. Month is a wall of iron blocks (taller means more open times), times are a weight stack with a gold pin, credits are plates on a bar. CSS 3D on real buttons. Metal comes from `blender/booking.py`.
-- `lib/booking/`: `config.ts` has every value Dre must confirm. `provider.ts` holds the rules and the `BookingProvider` interface a real system plugs into. `sandbox.ts` is made-up practice data and stores nothing. `ledger.ts` is the credit history, on the visitor's device only until there are accounts and a database.
+- `/coach`: `components/coach/Coach.tsx`. Dre changes his hours, private links, time off, spot, notice and cancellation here. Anything he has not decided stays empty and the site says so ("Hours coming soon"). New undecided values go in `settings.ts` with a control on this page, never hard-coded.
+- `lib/booking/`: `settings.ts` is the shape of Dre's settings. `engine.ts` is every rule, with no database or browser in it. `store.ts` keeps settings in Postgres. `client.ts` falls back to this-device practice mode when no database is connected. `ledger.ts` is the credit history. `config.ts` has only the confirmed credit prices.
+- `npm test` checks the rules, including that private hours never leak. Run it before pushing.
+- To switch on shared hours: connect a Postgres database in Vercel (gives `DATABASE_URL`) and set `COACH_PASSCODE` (12 or more characters). Bookings stay practice until client accounts exist.
 - Keep the "Practice calendar" labels until a real provider is connected.
