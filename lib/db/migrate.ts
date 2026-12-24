@@ -25,6 +25,15 @@ export const MIGRATIONS: { id: number; name: string; sql: string[] }[] = [
     "create function only_grows() returns trigger language plpgsql as $$ begin raise exception 'this history only grows'; end $$",
     "create trigger client_history_only_grows before update or delete on client_history for each row execute function only_grows()",
   ] },
+  { id: 3, name: "credits", sql: [
+    // One line per change. The balance is always the sum, so there is no number anyone could edit.
+    "create table credit_entries (id bigint generated always as identity primary key, client_id uuid not null references clients, kind text not null check (kind in ('added', 'corrected')), amount int not null check (amount between -100 and 100 and amount <> 0), balance_after int not null check (balance_after >= 0), reason text not null check (length(reason) between 1 and 120), actor text not null check (actor in ('coach', 'client', 'assistant')), key uuid not null unique, at timestamptz not null default now(), check (kind <> 'added' or amount > 0))",
+    "create index credit_entries_client on credit_entries (client_id, id)",
+    // The database works out the new balance itself, one change per client at a time. Below zero is refused right here.
+    "create function credit_balance() returns trigger language plpgsql as $$ begin perform 1 from clients where id = new.client_id for update; select coalesce(sum(amount), 0) + new.amount into new.balance_after from credit_entries where client_id = new.client_id; return new; end $$",
+    "create trigger credit_entries_balance before insert on credit_entries for each row execute function credit_balance()",
+    "create trigger credit_entries_only_grows before update or delete on credit_entries for each row execute function only_grows()",
+  ] },
 ];
 export async function migrate(q: Query, tx: Tx) {
   const top = MIGRATIONS.at(-1)!.id;

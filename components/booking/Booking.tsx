@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Plates from "@/components/client/Plates";
 import Top from "@/components/client/Top";
 import { PROGRAMS } from "@/components/site/content";
 import { clack, clink, setSound, tap, thud } from "@/components/site/sound";
@@ -21,8 +22,8 @@ const span = (a: number, m: number) => `${clock(a)} to ${clock(a + m)}`;
 
 /** Credits as plates on a bar. The ones this session uses slide off and light up. */
 function Bar({ have, need }: { have: number; need: number }) {
-  const n = Math.min(have, 10), left = have - need;
-  return <div className="barbell"><div className="bar" aria-hidden="true">{Array.from({ length: n }, (_, i) => <i key={i} className={need && i >= n - need ? "go" : ""} style={{ "--i": i } as React.CSSProperties} />)}</div>
+  const left = have - need;
+  return <div className="barbell"><Plates have={have} go={need} />
     <p>{!need ? <><b>{have}</b> practice {have === 1 ? "credit" : "credits"}</> : left < 0 ? <>Needs <b>{need}</b>, you have <b>{have}</b></> : <>Uses <b>{need}</b> of {have}, leaves <b>{left}</b></>}</p></div>;
 }
 
