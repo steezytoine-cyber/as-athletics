@@ -53,7 +53,7 @@ for n, off in (('locker-a', 0), ('locker-b', 11.7)):
     if not ONLY or n in ONLY: reset(); door(off); shoot(n, LW, LH, 780, 1.7, 1.2, samples=32)
 if not ONLY or 'locker-in' in ONLY:
     reset(); I = iron(); S = steel(); G = gold(); R = rubber(0, .3); D = 1.0
-    def wall(sx, sy, loc, rot, off): o = slab(sx, sy, .05, .02, I, off); o.location = (o.location.x*0 + loc[0], loc[1], loc[2]); o.rotation_euler = rot; o.data.transform(Matrix.Translation((-off, 0, 0)))
+    def wall(sx, sy, loc, rot, off): o = slab(sx+.12, sy+.12, .1, .02, I, off); o.location = (o.location.x*0 + loc[0], loc[1], loc[2]); o.rotation_euler = rot; o.data.transform(Matrix.Translation((-off, 0, 0)))
     wall(LW, LH, (0, 0, -D), (0, 0, 0), 5); H = math.pi/2
     wall(D, LH, (-LW/2, 0, -D/2), (0, H, 0), 9); wall(D, LH, (LW/2, 0, -D/2), (0, -H, 0), 14); wall(LW, D, (0, -LH/2, -D/2), (-H, 0, 0), 19); wall(LW, D, (0, LH/2, -D/2), (H, 0, 0), 23); wall(LW, D*.8, (0, .52, -D*.6), (-H, 0, 0), 27)
     m = as_mark('mark', .82, .035, .03, G); m.location = (0, .05, -D+.01)
@@ -62,5 +62,5 @@ if not ONLY or 'locker-in' in ONLY:
         o = lathe('rg', [(.05, -.056), (.1, -.056), (.1, .056), (.05, .056)], G); smooth(o); o.rotation_euler = (0, -H+.16, .1); o.location = (x, -LH/2+r+.03, -.55 if x < 0 else -.38)
     s = bpy.context.scene; s.cycles.samples = 40; s.cycles.use_denoising = True; c = bpy.data.cameras.new('c'); c.sensor_fit = 'VERTICAL'; c.lens_unit = 'FOV'; c.angle = 2*math.atan(LH/2/4.2); co = bpy.data.objects.new('c', c); co.location = (0, 0, 4.2); bpy.context.collection.objects.link(co); s.camera = co
     W = bpy.data.worlds.new('w'); s.world = W; W.use_nodes = True; W.node_tree.nodes['Background'].inputs[0].default_value = (.5, .42, .3, 1); W.node_tree.nodes['Background'].inputs[1].default_value = .12
-    light((0, .46, -.42), (.8, .25), 16, (1, .74, .34)); light((-1.2, 1.4, 2.4), (1.2, 1.2), 60, (1, .95, .86))
+    light((0, .44, -.3), (1.0, .4), 34, (1, .76, .38), (0, -.5, -.8)); light((-.9, 1.1, 2.6), (1.4, 1.4), 170, (1, .9, .74), (0, -.2, -.8)); light((0, .93, -.35), (1.0, .4), 9, (1, .76, .38), (0, .5, -.8))
     s.render.resolution_x, s.render.resolution_y = 780, 1200; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.render.image_settings.file_format = 'PNG'; s.render.filepath = f'{OUTD}/locker-in.png'; bpy.ops.render.render(write_still=True); print('DONE locker-in', flush=True)

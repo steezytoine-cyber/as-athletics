@@ -36,3 +36,5 @@ footer.band{padding-block:60px 110px}footer .wrap{display:flex;gap:16px 40px;ali
 .pin .note{font-size:.85rem;margin-top:14px!important}
 .book .cta{background:var(--ink);color:var(--gold)!important;justify-self:start}.book .cta:hover{background:#2a2412}.book .note{color:#4a3d10;margin-top:0!important}
 .as button.cta{background:var(--gold);color:var(--ink);font:italic 800 1.35rem/1 var(--disp);min-height:52px;padding:0 30px}.as button.cta:hover{background:#ffe07a}
+
+.spot{font-weight:500}.spot a{text-decoration:underline;text-underline-offset:5px;display:inline-block;padding:10px 0}

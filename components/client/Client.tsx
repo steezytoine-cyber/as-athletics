@@ -1,0 +1,36 @@
+"use client";
+import { useEffect, useState } from "react";
+import { clack, clink, tap, thud } from "@/components/site/sound";
+import { ask, first, joinWith, signIn } from "@/lib/clients/browser";
+import Locker from "./Locker";
+import Top from "./Top";
+// Two pages, one locker. /join is where a private link lands. /locker is where a client signs in, and what they see once they are in.
+type At = "wait" | "invited" | "dead" | "paused" | "out" | "in" | "off" | "down";
+export default function Client({ page }: { page: "join" | "locker" }) {
+  const [at, setAt] = useState<At>("wait"), [name, setName] = useState(""), [again, setAgain] = useState(false), [fresh, setFresh] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [have, setHave] = useState(false), [token, setToken] = useState("");
+  const look = async () => { const r = await ask<{ ready: boolean; me: { name: string } | null }>("/api/client/session"); if (!r.ok) return setAt("down"); if (r.me) setName(r.me.name); setAt(!r.ready ? "off" : r.me ? "in" : "out"); };
+  useEffect(() => { void (async () => {
+    if (page === "locker") return look();
+    const t = location.hash.slice(1); setToken(t); const r = await ask<{ name: string; again: boolean }>("/api/client/invite", "POST", { token: t });
+    if (r.ok) { setName(r.name); setAgain(r.again); setAt("invited"); } else setAt(r.code === "off" ? "off" : r.code === "paused" ? "paused" : r.code === "link" || r.status === 400 ? "dead" : "down");
+  })(); }, [page]);
+  const swing = () => { setFresh(true); setAt("in"); clack(); tap([24, 40, 60]); setTimeout(thud, 420); };
+  const go = async (f: () => ReturnType<typeof signIn>) => {
+    setBusy(true); setErr(""); setHave(false); clink(.6); tap(); const r = await f(); setBusy(false);
+    if (r.ok) { if (page === "join") history.replaceState(null, "", "/locker"); else await look(); return swing(); }
+    if (r.code === "link") return setAt("dead"); if (r.code === "paused") return setAt("paused"); setErr(r.message); setHave(r.code === "have");
+  };
+  const out = async () => { setBusy(true); const r = await ask("/api/client/session", "DELETE"); setBusy(false); if (!r.ok) return setErr(r.message); setName(""); setFresh(false); setErr(""); setAt("out"); clack(); tap(20); };
+  const oops = err && <p className="err" role="alert">{err}</p>;
+  return <div className="as bk-page cl-page"><Top links={[["Calendar", "/book"], ["The gym", "/"]]} />
+    <main className="bk-main cl-main"><div className="cl-say" aria-live="polite">
+      {at === "wait" && <h1>Your locker</h1>}
+      {at === "invited" && <><h1>{again ? "New phone" : "This one’s yours"}</h1><p className="lead">{again ? `${first(name)}, set up this phone and you can sign in with it from now on.` : `${first(name)}, Dre saved you a spot. Set up your sign-in and your locker opens.`}</p><button id="join" className="cta" disabled={busy} onClick={() => void go(() => joinWith(token))}>{busy ? "Waiting for your phone" : "Set up Face ID or fingerprint"}</button>{oops}{have && <a className="ghost" href="/locker">Sign in</a>}<p className="note">No password to remember. Your face or fingerprint never leaves your phone, and we never see it.</p></>}
+      {at === "dead" && <><h1>Link’s done</h1><p className="lead">This link has run out or was already used. Already set up on this phone? Sign in. If not, ask Dre for a new link.</p><a className="cta" href="/locker">Sign in</a></>}
+      {at === "paused" && <><h1>On pause</h1><p className="lead">Your account is on pause. Message Dre to get going again.</p></>}
+      {at === "out" && <><h1>Your locker</h1><p className="lead">Sign in with the face, fingerprint or screen lock you set up.</p><button id="signin" className="cta" disabled={busy} onClick={() => void go(signIn)}>{busy ? "Waiting for your phone" : "Open my locker"}</button>{oops}<div className="cl-more"><p><b>New or lost phone?</b> Ask Dre for a fresh link.</p><p><b>Not training with Dre yet?</b> <a href="/request">Ask for a spot</a></p></div></>}
+      {at === "in" && <><h1>{fresh ? "You’re in" : `Hey ${first(name)}`}</h1><p className="lead">{fresh ? `Good to have you, ${first(name)}. This is your locker.` : "This is your locker."} Your credits and sessions will show up here once Dre switches booking on.</p><a className="cta" href="/book">See the calendar</a>{oops}<button id="signout" className="ghost" disabled={busy} onClick={() => void out()}>Sign out</button></>}
+      {at === "off" && <><h1>Your locker</h1><p className="lead">Client accounts aren’t switched on in this copy of the site.</p><a className="cta" href="/book">See the calendar</a></>}
+      {at === "down" && <><h1>Your locker</h1><p className="lead" role="alert">This didn’t load. Check your signal, then try again.</p><button id="retry" className="cta" onClick={() => location.reload()}>Try again</button></>}
+    </div><div className={`cl-room${busy ? " busy" : ""}`} aria-hidden="true"><Locker big name={at === "invited" || at === "in" ? name : undefined} open={at === "in"} /></div></main></div>;
+}

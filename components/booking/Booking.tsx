@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AS_PATH, PROGRAMS } from "@/components/site/content";
+import Top from "@/components/client/Top";
+import { PROGRAMS } from "@/components/site/content";
 import { clack, clink, setSound, tap, thud } from "@/components/site/sound";
 import { BOOKING, creditsFor } from "@/lib/booking/config";
 import { type Entry, balance, post } from "@/lib/booking/ledger";
@@ -17,7 +18,6 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const short = (d: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(`${d}T00:00:00Z`));
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const span = (a: number, m: number) => `${clock(a)} to ${clock(a + m)}`;
-const Mark = () => <svg viewBox="220 90 740 325" aria-hidden="true"><path d={AS_PATH} fill="none" stroke="currentColor" strokeWidth={11} /></svg>;
 
 /** Credits as plates on a bar. The ones this session uses slide off and light up. */
 function Bar({ have, need }: { have: number; need: number }) {
@@ -84,7 +84,7 @@ export default function Booking() {
   const coming = saved.booked.filter((b) => !b.cancelled).sort((a, b) => a.startsAt.localeCompare(b.startsAt)), zone = feed ? zoneName(TZ, toInstant(date || feed.first, 720, TZ)) : "", P = PROGRAMS[program];
 
   return <div className="as bk-page">
-    <header className="past"><a className="logo" href="/" aria-label="A.S. Athletics home"><Mark /></a><a className="back" href="/">Back to the gym</a></header>
+    <Top links={[["Your locker", "/locker"], ["The gym", "/"]]} />
     <main className="bk-main">
       <div className="bk-top"><h1>Pick your time</h1><p className="practice"><b>Practice calendar.</b> {feed?.hours === "device" ? "These are the hours saved on this device." : feed?.hours === "dre" ? "These are Dre’s hours, but booking isn’t switched on yet." : "These times are samples."} Nothing you pick here books a real session.</p></div>
       {feed?.badLink && <p className="tell" role="alert">That private link isn’t active any more, so ask Dre for a new one. Below are the hours open to everyone.</p>}{feed?.private && <p className="tell">You’re on your private link. These hours are only for you and the people Dre shared it with.</p>}

@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { AS_PATH } from "@/components/site/content";
+import Top from "@/components/client/Top";
 import { clack, clink, tap, thud } from "@/components/site/sound";
 import { clearDevice, readDevice, saveDevice } from "@/lib/booking/client";
 import { BOOKING } from "@/lib/booking/config";
 import { type Group, newId, newKey, type Range, Settings, START, tidy, todo } from "@/lib/booking/settings";
 import { clock, longDate, nowIn } from "@/lib/booking/time";
+import Door, { COACH } from "./Door";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], ORDER = [1, 2, 3, 4, 5, 6, 0], HALF = Array.from({ length: 49 }, (_, i) => i * 30), T = (m: number) => (m === 1440 ? "Midnight" : clock(m));
 const ZONES = [["America/New_York", "Eastern"], ["America/Chicago", "Central"], ["America/Denver", "Mountain"], ["America/Phoenix", "Arizona"], ["America/Los_Angeles", "Pacific"], ["America/Anchorage", "Alaska"], ["Pacific/Honolulu", "Hawaii"]];
@@ -25,7 +26,7 @@ function Rack({ s, who }: { s: Settings; who: string }) {
 
 export default function Coach() {
   const [mode, setMode] = useState<"" | "device" | "locked" | "live" | "down">(""), [base, setBase] = useState<Settings>(START), [s, setS] = useState<Settings>(START), [version, setVersion] = useState(0), [never, setNever] = useState(true), [who, setWho] = useState("open");
-  const [note, setNote] = useState<[string, boolean] | null>(null), [busy, setBusy] = useState(false), [pass, setPass] = useState(""), [sure, setSure] = useState(""), [kind, setKind] = useState<"off" | "extra">("off"), [from, setFrom] = useState(""), [to, setTo] = useState(""), [st, setSt] = useState(540), [en, setEn] = useState(600), [xw, setXw] = useState("open");
+  const [note, setNote] = useState<[string, boolean] | null>(null), [busy, setBusy] = useState(false), [sure, setSure] = useState(""), [kind, setKind] = useState<"off" | "extra">("off"), [from, setFrom] = useState(""), [to, setTo] = useState(""), [st, setSt] = useState(540), [en, setEn] = useState(600), [xw, setXw] = useState("open");
   const take = (x: Settings, v: number, isNew: boolean) => { const y = isNew ? { ...START } : x; setBase(y); setS(y); setVersion(v); setNever(isNew); };
   const live = async () => { const r = await fetch("/api/coach/settings", { cache: "no-store" }); if (r.status === 401) return setMode("locked"); if (!r.ok) return setMode("down"); const j = await r.json() as { version: number; settings: Settings }; take(j.settings, j.version, !j.version); setMode("live"); };
   useEffect(() => { void (async () => { try { const j = await (await fetch("/api/coach/session", { cache: "no-store" })).json() as { ready: boolean; signedIn: boolean }; if (j.ready) { if (j.signedIn) await live(); else setMode("locked"); } else { const d = readDevice(); take(d ?? START, 0, !d); setMode("device"); } } catch { setMode("down"); } })(); }, []);
@@ -42,17 +43,16 @@ export default function Coach() {
     else try { const r = await fetch("/api/coach/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version, settings: p.data }) }), j = await r.json() as { version: number; settings: Settings; message?: string }; ok = r.ok; if (ok) { take(j.settings, j.version, false); setNote(["Saved. The calendar is updated for everyone.", false]); } else { if (r.status === 401) setMode("locked"); setNote([j.message ?? "That didn’t save. Try again.", true]); } } catch { setNote(["No connection, so nothing was saved. Try again.", true]); }
     setBusy(false); if (ok) { thud(); clack(); tap([24, 30, 40]); }
   };
-  const signIn = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); try { const r = await fetch("/api/coach/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ passcode: pass }) }), j = await r.json() as { message?: string }; if (r.ok) { setPass(""); setNote(null); await live(); } else setNote([j.message ?? "That didn’t work.", true]); } catch { setNote(["No connection. Try again.", true]); } setBusy(false); };
   const linkOf = (x: Group) => `${location.origin}/book#k=${x.key}`, copy = async (x: Group) => { try { await navigator.clipboard.writeText(linkOf(x)); setNote(["Link copied.", false]); } catch { setNote(["Couldn’t copy. Press and hold the link to copy it yourself.", true]); } clink(); tap(); };
   const addDate = () => { const f = from || today, b = to && to >= f ? to : f; if (kind === "off") put({ off: [...s.off, { id: newId(), from: f, to: b }].sort((x, y) => x.from.localeCompare(y.from)) }); else { if (en <= st) return setNote(["The end has to be after the start.", true]); put({ extra: [...s.extra, { id: newId(), date: f, start: st, end: en, who: s.groups.some((x) => x.id === xw) ? xw : "open" }].sort((x, y) => x.date.localeCompare(y.date)) }); } setFrom(""); setTo(""); thud(); tap(20); };
   const nameOf = (w: string) => w === "open" ? "Everyone" : s.groups.find((x) => x.id === w)?.name ?? "Removed group", shared = g && base.groups.some((x) => x.key === g.key);
 
   return <div className="as bk-page co-page">
-    <header className="past"><a className="logo" href="/" aria-label="A.S. Athletics home"><svg viewBox="220 90 740 325" aria-hidden="true"><path d={AS_PATH} fill="none" stroke="currentColor" strokeWidth={11} /></svg></a><a className="back" href="/book">See the calendar</a></header>
+    <Top links={COACH} here="/coach" />
     <main className="bk-main">
       <div className="bk-top"><h1>Your hours</h1>{mode === "device" && <p className="practice"><b>Practice mode.</b> Changes save on this device only, so other people won’t see them yet.</p>}{mode === "live" && <button id="out" className="ghost" onClick={() => void fetch("/api/coach/session", { method: "DELETE" }).then(() => { setMode("locked"); setS(START); setBase(START); })}>Sign out</button>}</div>
       {mode === "" && <p className="tell">Loading your hours.</p>}{mode === "down" && <div className="oops" role="alert"><p>Your hours didn’t load.</p><button id="retry" className="cta" onClick={() => location.reload()}>Try again</button></div>}
-      {mode === "locked" && <form className="login" onSubmit={(e) => void signIn(e)}><label htmlFor="pass">Coach passcode</label><input id="pass" type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} required />{note && <p className={note[1] ? "err" : ""} role="alert">{note[0]}</p>}<button className="cta" id="signin" disabled={busy}>{busy ? "Checking" : "Sign in"}</button></form>}
+      {mode === "locked" && <Door onIn={live} />}
       {(mode === "device" || mode === "live") && <>
         <ul className="ready"><li className={left.includes("hours") ? "" : "ok"}><a href="#hours">{left.includes("hours") ? "Set your open hours" : `${hoursIn(s.open)} open hours a week`}</a></li><li className={left.includes("place") ? "" : "ok"}><a href="#rules">{left.includes("place") ? "Add where you train" : "Training spot set"}</a></li><li className="ok"><a href="#rules">{s.cancelHours} hour cancellation</a></li><li className="ok"><span>{BOOKING.sessions.map((x) => `${x.minutes} min is ${x.credits} credit${x.credits > 1 ? "s" : ""}`).join(", ")}</span></li></ul>
         {never && <p className="tell">The calendar shows made-up sample hours until you save for the first time. Not sure of your schedule yet? Save it empty and clients will see “Hours coming soon”.</p>}

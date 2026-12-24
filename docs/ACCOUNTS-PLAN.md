@@ -1,6 +1,6 @@
 # Next phase: client accounts, real credits, real bookings
 
-Status 2026-12-24: decisions made, step 1 (accounts) being built. The full brief is sections 15, 16, 22, 23 and 24 of `MASTER-PROMPT.md`; `CLAUDE.md` wins where they differ.
+Status 2026-12-24: decisions made, step 1 (accounts) built, waiting for the owner's review. Next: step 2 (credits). The full brief is sections 15, 16, 22, 23 and 24 of `MASTER-PROMPT.md`; `CLAUDE.md` wins where they differ.
 
 ## Goal
 A client signs in, sees their credits, and books a real session that Dre sees. Two people can never get the same time, and credits can never go wrong.
@@ -47,8 +47,8 @@ Still open with Dre: whether private-link clients use credits (off by default, p
 Later: reminders, progress tracking, photos with consent, GrokBot.
 
 ## Traps
-- **Preview and local use the same database as the live site** (Vercel set `DATABASE_URL` for all environments). Never test against it. Use PGlite, as `tests/run.mjs` does, or a separate Neon branch.
-- Tables are created on first use by `prepare()`. Move to numbered migrations before adding tables. Never run a destructive change without the owner's OK.
+- Vercel set the live `DATABASE_URL` for all environments. Preview builds now ignore it (`store.ts`), but a local copy with that address would still reach it. Never test against it. Use PGlite, as `tests/run.mjs` does, or a separate Neon branch.
+- Tables are made by numbered migrations (`lib/db/migrate.ts`) on first use. Never run a destructive change without the owner's OK.
 - Neon added settings for its own auth, data API, storage and AI gateway. The site uses only `DATABASE_URL`. If the data API is used or switched on, tables need row-level security first.
 - Neon has a free-plan limit on storage and compute time. Do not poll the database.
 - Old bookings and credits on people's devices are practice data. Do not import them.
@@ -61,7 +61,7 @@ Two people booking the same time at once, partial overlaps, double tap, not enou
 **Approaches weighed:** a hosted sign-in service (Clerk, Auth0) is quicker, but puts client names with another company, costs money later and has its own look. Emailed codes need an email service and a domain. Chosen: passkeys on our own database with the SimpleWebAuthn library.
 - `lib/db/migrate.ts`: numbered migrations, run once each under a lock. Only ever add to the list.
 - `lib/clients/`: `clients.ts` (every action, no web code in it), `passkeys.ts`, `session.ts`.
-- Pages: `/coach/clients` (locker wall), `/join` (your locker), `/signin`, `/me` (simple "you're in"), `/request`.
+- Pages: `/coach/clients` (locker wall), `/join` (your locker), `/locker` (sign in, then a simple "you're in"), `/request`.
 - Invite: 256 random bits, after the `#` so it stays out of server logs and message previews cannot use it up. Stored hashed, 7 days, one live link per client, used up only when the passkey is saved.
 - Sessions: random token, stored hashed, 90 days, checked against the client on every request, so pausing works at once.
 - Preview builds never use the live database: `store.ts` ignores `DATABASE_URL` when `VERCEL_ENV` is `preview`, unless `PREVIEW_DATABASE_URL` is set.
