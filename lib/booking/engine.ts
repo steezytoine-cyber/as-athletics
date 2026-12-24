@@ -45,6 +45,8 @@ export function check(s: Settings, g: Group | null, booked: Booked[], r: Request
 }
 /** Furthest ahead Dre can put someone in himself. */
 export const DRE_AHEAD = 180;
+/** Most weeks in one run: as many as fit in that. */
+export const MOST_WEEKS = 26;
 /** Dre booking someone in. It is his calendar, so notice, pausing and posted hours do not hold him back. `outside` says when he is going past his own hours. */
 export function checkDre(s: Settings, r: Omit<Request, "key" | "program">, now = Date.now()): Refusal | { ok: true; startsAt: string; endsAt: string; credits: number; outside: boolean } {
   const no = (code: string, message: string): Refusal => ({ ok: false, code, message }), credits = creditsFor(r.minutes), at = toInstant(r.date, r.start, s.timeZone), w = nowIn(s.timeZone, at.getTime());

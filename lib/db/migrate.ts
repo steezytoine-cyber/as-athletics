@@ -57,6 +57,11 @@ export const MIGRATIONS: { id: number; name: string; sql: string[] }[] = [
     // Dre picked a time outside his posted hours on purpose, so nobody needs to warn him about it later.
     "alter table bookings add column outside_ok boolean not null default false",
   ] },
+  { id: 6, name: "weekly repeats", sql: [
+    // Sessions booked together as one weekly run share this. Each is still its own booking, with its own credits.
+    "alter table bookings add column run_id uuid",
+    "create index bookings_run on bookings (run_id, starts_at) where run_id is not null",
+  ] },
 ];
 export async function migrate(q: Query, tx: Tx) {
   const top = MIGRATIONS.at(-1)!.id;
