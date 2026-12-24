@@ -72,5 +72,5 @@ Two people booking the same time at once, partial overlaps, double tap, not enou
 - A late cancel frees the time and keeps the credits used, if `lateUses` is on. The page says which will happen, and the server refuses if the deadline passed in between.
 - A request nobody answers before its start time is let go and the credits return (actor `site`).
 - Dre books a client in himself with `bookFor` (live since 2026-12-24). A time he picks outside his hours is marked `outside_ok`, so it is never listed as a clash.
-- Weekly repeats (built 2026-12-24, waiting for review): up to 26 weeks, inside the 180 days Dre can book ahead. Taken weeks and his time off are skipped, and he can switch any free week on or off. Each week is its own booking with its own credits, so cancelling one never touches the others.
+- Weekly repeats (live since 2026-12-24): up to 26 weeks, inside the 180 days Dre can book ahead. Taken weeks and his time off are skipped, and he can switch any free week on or off. Each week is its own booking with its own credits, so cancelling one never touches the others.
 - Not built yet: moving a session, alerts to anyone.
