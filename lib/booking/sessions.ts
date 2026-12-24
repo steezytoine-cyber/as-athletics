@@ -26,7 +26,7 @@ const shape = (r: Row, tz: string): Session => {
 const shortDay = (date: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(new Date(`${date}T00:00:00Z`)), label = (s: Session) => shortDay(s.date);
 const balanceOf = async (t: Query, client: string) => Number((await t("select coalesce(sum(amount), 0) as n from credit_entries where client_id = $1", [client])).rows[0].n);
 /** One change at a time across the whole calendar. With one coach this costs nothing and rules out two changes tripping over each other. */
-const inTurn = <T>(q: Db, work: (t: Query) => Promise<T>) => q.tx(async (t) => { await t("select pg_advisory_xact_lock(72175002)"); return work(t); });
+export const inTurn = <T>(q: Db, work: (t: Query) => Promise<T>) => q.tx(async (t) => { await t("select pg_advisory_xact_lock(72175002)"); return work(t); });
 const find = async (t: Query, id: string) => (await t(`select ${FIELDS} from bookings b where b.id = $1`, [id])).rows[0] as Row | undefined;
 const giveCredits = (t: Query, by: Actor, client: string, s: Session, why: string) => s.credits && !s.back ? t("insert into credit_entries (client_id, kind, amount, reason, actor, key, booking_id) values ($1, 'returned', $2, $3, $4, gen_random_uuid(), $5)", [client, s.credits, `${why}, ${label(s)}`, by, s.id]) : null;
 async function move(t: Query, by: Actor, r: Row, s: Session, to: State, credits: string | null) {

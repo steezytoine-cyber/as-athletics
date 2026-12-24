@@ -6,7 +6,7 @@ import { hashOf, newToken } from "./tokens";
 export type Actor = "coach" | "client" | "assistant" | "site"; // site: the site keeping time by itself
 export type Status = "active" | "paused";
 /** `invited`: a link is out and still works. `expired`: it ran out before they used it. */
-export type Client = { id: string; name: string; contact: string; status: Status; joined: boolean; invite: "none" | "waiting" | "expired"; inviteEnds: string | null; lastSeen: string | null; credits: number };
+export type Client = { id: string; name: string; contact: string; status: Status; joined: boolean; invite: "none" | "waiting" | "expired"; inviteEnds: string | null; lastSeen: string | null; credits: number; /** Sessions still to come, and every session on record. */ ahead: number; sessions: number };
 export type TrainRequest = { id: string; name: string; contact: string; note: string; at: string };
 export const INVITE_DAYS = 7;
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
@@ -14,9 +14,9 @@ export const log = (q: Query, client: string, actor: Actor, what: string, detail
 
 export async function listClients(q: Db): Promise<Client[]> {
   await prepare(q);
-  const { rows } = await q(`select c.*, exists (select 1 from passkeys p where p.client_id = c.id) as joined, (select max(last_used_at) from passkeys p where p.client_id = c.id) as seen, (select coalesce(sum(amount), 0) from credit_entries e where e.client_id = c.id) as credits, i.expires_at, i.expires_at > now() as live
+  const { rows } = await q(`select c.*, exists (select 1 from passkeys p where p.client_id = c.id) as joined, (select max(last_used_at) from passkeys p where p.client_id = c.id) as seen, (select coalesce(sum(amount), 0) from credit_entries e where e.client_id = c.id) as credits, (select count(*) from bookings b where b.client_id = c.id) as sessions, (select count(*) from bookings b where b.client_id = c.id and b.status in ('asked', 'booked') and b.starts_at > now()) as ahead, i.expires_at, i.expires_at > now() as live
     from clients c left join invites i on i.client_id = c.id and i.used_at is null and i.cancelled_at is null order by lower(c.name), c.created_at`);
-  return rows.map((r) => ({ id: String(r.id), name: String(r.name), contact: String(r.contact), status: r.status as Status, joined: !!r.joined, invite: r.expires_at ? (r.live ? "waiting" : "expired") : "none", inviteEnds: r.live ? iso(r.expires_at) : null, lastSeen: iso(r.seen), credits: Number(r.credits) }));
+  return rows.map((r) => ({ id: String(r.id), name: String(r.name), contact: String(r.contact), status: r.status as Status, joined: !!r.joined, invite: r.expires_at ? (r.live ? "waiting" : "expired") : "none", inviteEnds: r.live ? iso(r.expires_at) : null, lastSeen: iso(r.seen), credits: Number(r.credits), ahead: Number(r.ahead), sessions: Number(r.sessions) }));
 }
 export async function listRequests(q: Db): Promise<TrainRequest[]> {
   await prepare(q); const { rows } = await q("select * from training_requests where closed_at is null order by created_at limit 200");

@@ -62,6 +62,13 @@ export const MIGRATIONS: { id: number; name: string; sql: string[] }[] = [
     "alter table bookings add column run_id uuid",
     "create index bookings_run on bookings (run_id, starts_at) where run_id is not null",
   ] },
+  { id: 7, name: "delete a client", sql: [
+    // Histories still only grow. The one way out is deleting a whole client: that step names them first, and the opening closes when it ends.
+    "create or replace function only_grows() returns trigger language plpgsql as $$ begin if tg_op = 'DELETE' and current_setting('site.removing', true) = old.client_id::text then return old; end if; raise exception 'this history only grows'; end $$",
+    "create or replace function bookings_stay_put() returns trigger language plpgsql as $$ begin if tg_op = 'DELETE' then if current_setting('site.removing', true) = old.client_id::text then return old; end if; raise exception 'a booking never moves'; end if; if (new.id, new.ref, new.client_id, new.program, new.starts_at, new.ends_at, new.credits, new.cancel_hours, new.late_uses) is distinct from (old.id, old.ref, old.client_id, old.program, old.starts_at, old.ends_at, old.credits, old.cancel_hours, old.late_uses) then raise exception 'a booking never moves'; end if; new.changed_at := now(); return new; end $$",
+    // What stays behind: that somebody was deleted, by whom and how much went. Never who they were.
+    "create table client_removals (id bigint generated always as identity primary key, actor text not null check (actor in ('coach', 'assistant')), sessions int not null, ahead int not null, credits int not null, at timestamptz not null default now())",
+  ] },
 ];
 export async function migrate(q: Query, tx: Tx) {
   const top = MIGRATIONS.at(-1)!.id;
