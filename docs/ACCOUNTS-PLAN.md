@@ -1,6 +1,6 @@
 # Next phase: client accounts, real credits, real bookings
 
-Status 2026-12-24: planned, not started. A proposal for the owner (P) to review, except where marked confirmed. The full brief is sections 15, 16, 22, 23 and 24 of `MASTER-PROMPT.md`; `CLAUDE.md` wins where they differ.
+Status 2026-12-24: decisions made, step 1 (accounts) being built. The full brief is sections 15, 16, 22, 23 and 24 of `MASTER-PROMPT.md`; `CLAUDE.md` wins where they differ.
 
 ## Goal
 A client signs in, sees their credits, and books a real session that Dre sees. Two people can never get the same time, and credits can never go wrong.
@@ -16,12 +16,16 @@ A client signs in, sees their credits, and books a real session that Dre sees. T
 - His private clients book through a private link, with hours only they can see. The public side must never hint that those hours exist.
 - Canvas Training is not named, linked or integrated anywhere.
 
-## Decide before building (ask P, one short set of questions)
-1. **How clients sign in.** Suggested: Dre adds a client and gets a personal invite link to text them, then the client sets up a passkey (Face ID or fingerprint). That needs no email service. Emailed codes are the usual backup, but need an email service and a domain. Lost-phone recovery must be covered either way: Dre sends a fresh link.
-2. **Who can join.** Suggested: only people Dre invites, so strangers cannot fill his calendar. New people get a "request to train" form.
-3. **How credits are added.** Suggested: Dre adds them by hand after he is paid however he is paid now. No online payments in this phase.
-4. **Does a booking confirm right away, or does Dre approve it?** Not decided.
-5. **What happens to credits on a late cancel or a no-show.** Not decided. Do not assume they are lost.
+## Decided by the owner, 2026-12-24
+1. **Sign in:** Dre texts a personal invite link, the client sets up a passkey (Face ID or fingerprint). No passwords, no email service. Lost phone: Dre sends a fresh link, which can lock out the old phone.
+2. **Who can join:** only people Dre invites. Everyone else gets a "request to train" form.
+3. **Credits:** Dre adds them by hand after he is paid, with a reason. No online payments in this phase.
+4. **Bookings confirm right away.** Dre gets an "approve each one first" switch.
+5. **Late cancel or no-show uses the credit,** and Dre can give it back with one tap. The owner agreed on Dre's behalf "for now", so it must be a setting, not hard-coded.
+
+**GrokBot will run Dre's daily tasks** (owner, 2026-12-24). So every coach action is one server function that takes who did it (`coach`, `client`, later `assistant`) and writes it to a history that only grows. The assistant will call those same functions with its own key and limits. Never give it the coach passcode or the database.
+
+**Passkeys belong to one web address.** If Dre wants his own domain, connect it before real clients join, or every client needs a new invite.
 
 Still open with Dre: whether private-link clients use credits (off by default, per link), whether Central time and 12 hours' booking notice are right (both guesses), and whether he is free to book those clients through his own site.
 
@@ -51,3 +55,13 @@ Later: reminders, progress tracking, photos with consent, GrokBot.
 
 ## Tests to add
 Two people booking the same time at once, partial overlaps, double tap, not enough credits, cancelling to the minute at 24 hours, one client asking for another's records, used and expired invites, a paused client, and the existing private-hours leak tests against real bookings.
+
+
+## Step 1 design (accounts)
+**Approaches weighed:** a hosted sign-in service (Clerk, Auth0) is quicker, but puts client names with another company, costs money later and has its own look. Emailed codes need an email service and a domain. Chosen: passkeys on our own database with the SimpleWebAuthn library.
+- `lib/db/migrate.ts`: numbered migrations, run once each under a lock. Only ever add to the list.
+- `lib/clients/`: `clients.ts` (every action, no web code in it), `passkeys.ts`, `session.ts`.
+- Pages: `/coach/clients` (locker wall), `/join` (your locker), `/signin`, `/me` (simple "you're in"), `/request`.
+- Invite: 256 random bits, after the `#` so it stays out of server logs and message previews cannot use it up. Stored hashed, 7 days, one live link per client, used up only when the passkey is saved.
+- Sessions: random token, stored hashed, 90 days, checked against the client on every request, so pausing works at once.
+- Preview builds never use the live database: `store.ts` ignores `DATABASE_URL` when `VERCEL_ENV` is `preview`, unless `PREVIEW_DATABASE_URL` is set.
