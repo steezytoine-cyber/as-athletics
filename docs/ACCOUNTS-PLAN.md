@@ -1,6 +1,6 @@
 # Next phase: client accounts, real credits, real bookings
 
-Status 2026-12-24: decisions made, step 1 (accounts) built, waiting for the owner's review. Next: step 2 (credits). The full brief is sections 15, 16, 22, 23 and 24 of `MASTER-PROMPT.md`; `CLAUDE.md` wins where they differ.
+Status 2026-12-24: decisions made, step 1 (accounts) live, real-phone test by the owner still to do. Next: step 2 (credits). The full brief is sections 15, 16, 22, 23 and 24 of `MASTER-PROMPT.md`; `CLAUDE.md` wins where they differ.
 
 ## Goal
 A client signs in, sees their credits, and books a real session that Dre sees. Two people can never get the same time, and credits can never go wrong.
