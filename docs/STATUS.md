@@ -9,6 +9,7 @@ Updated 2026-12-25. Read this first. Keep it to one page: replace old lines, don
 3D homepage and statue. Client accounts, credits, real bookings, Dre booking people in, weekly repeats, client home, deleting a client. All tested by the owner. Dre's real packages and online prices on the homepage, and one-tap packages when he adds credits (2026-12-25).
 
 ## Built, waiting for the owner's OK to go live
+- **The owner may take a break here (2026-12-25). Ask again before reminders go live.** They asked for the stuck scroll whoosh to be fixed first and love the sound: keep it. That fix went live alone.
 - Alerts step 2: reminders and client alerts, turned on by each client in their locker. Checked in a browser. After it is live the owner tries it with a test client.
 - Alerts step 1, Dre's phone, is live and rang on the owner's phone (2026-12-25).
 
