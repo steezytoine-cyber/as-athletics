@@ -4,6 +4,8 @@ import History from "@/components/client/History";
 import Locker from "@/components/client/Locker";
 import Plates, { credits } from "@/components/client/Plates";
 import Top from "@/components/client/Top";
+import { PACKAGES } from "@/components/site/content";
+import { creditsFor } from "@/lib/booking/config";
 import { clack, clink, tap, thud } from "@/components/site/sound";
 import { ask, first } from "@/lib/clients/browser";
 import type { Client, TrainRequest } from "@/lib/clients/clients";
@@ -35,6 +37,7 @@ function Pot({ c, onDone, onOut, back }: { c: Client; onDone: () => Promise<void
   return <><h2 id="dt">{first(c.name)}’s credits</h2>{!pot ? <p>{err || "Counting."}</p> : <><p className="have"><b>{have}</b> now, <em>{way === "add" ? have + n : Math.max(0, have - n)}</em> after this</p><Plates have={have} go={way === "off" && have ? n : 0} add={way === "add" ? n : 0} />
     <form className="slate" onSubmit={(e) => void save(e)}><div className="tabs" role="group" aria-label="Add or take off"><button type="button" id="way-add" aria-pressed={way === "add"} onClick={() => turn("add")}>Add</button><button type="button" id="way-off" aria-pressed={way === "off"} disabled={!have} onClick={() => turn("off")}>Take off</button></div>
       <div className="count"><button type="button" id="less" aria-label="One less" disabled={n <= 1} onClick={() => pick(n - 1)}>−</button><label htmlFor="howmany"><span className="sr">How many credits</span><input id="howmany" type="number" inputMode="numeric" min={1} max={most || 1} value={n} onChange={(e) => pick(+e.target.value)} /></label><button type="button" id="more" aria-label="One more" disabled={n >= most} onClick={() => pick(n + 1)}>+</button></div>
+      {way === "add" && <div className="quick" role="group" aria-label="Packages">{PACKAGES.map((p) => { const c = p.sessions * creditsFor(60)!, w = `Paid for ${p.sessions} sessions`; return <button key={p.id} type="button" id={`pack-${p.id}`} className="ghost" aria-pressed={n === c && why === w} onClick={() => { pick(c); setWhy(w); }}>{p.sessions} sessions, ${p.price}</button>; })}</div>}
       <div><label htmlFor="why">Reason <small>{first(c.name)} sees this too</small><input id="why" value={why} maxLength={120} autoComplete="off" required onChange={(e) => setWhy(e.target.value)} /></label><div className="quick">{WHY[way].map((w) => <button key={w} type="button" className="ghost" onClick={() => { setWhy(w); tap(); }}>{w}</button>)}</div></div>
       {err && <p className="err" role="alert">{err}</p>}{told && <p role="status" className="told">{told}</p>}<div className="acts2"><button id="move" className="cta" disabled={busy}>{busy ? "Saving" : `${way === "add" ? "Add" : "Take off"} ${credits(n)}`}</button><button type="button" id="back" className="ghost" onClick={back}>Back</button></div></form>
     {pot.lines.length > 0 && <details><summary>History</summary><History lines={pot.lines} /></details>}</>}</>;

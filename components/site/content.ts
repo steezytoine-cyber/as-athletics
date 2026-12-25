@@ -16,6 +16,11 @@ export const PROGRAMS = [
   { name: "Mobility and recovery", pic: "mobility", what: "Move better between the hard sessions.", parts: ["Assessment", "Mobility flow", "Breathing"] },
   { name: "Built around you", pic: "personal", what: "Your own plan, set after your first assessment.", parts: ["Assessment", "Your plan", "Review"] },
 ] as const;
+// Dre's real prices, confirmed 2026-12-25. A package session is 60 minutes, so its credits come from the rule in lib/booking/config.ts.
+export const PACKAGES = [{ id: "4", sessions: 4, price: 240 }, { id: "8", sessions: 8, price: 400 }, { id: "12", sessions: 12, price: 540 }] as const;
+export const ONLINE = [{ id: "workout", name: "Workout program", price: 55 }, { id: "personalized", name: "Personalized program", price: 150 }, { id: "monthly", name: "Monthly program", price: 50 }] as const;
+/** What someone who came from a price is asking for, ready to edit. Anything else in the address is ignored. */
+export const wanted = (id: string | null) => { const p = PACKAGES.find((x) => x.id === id), o = ONLINE.find((x) => x.id === id); return p ? `I’d like the ${p.sessions} session package.` : o ? `I’d like the ${o.name.toLowerCase()}.` : ""; };
 export const METHOD = [
   ["Assess", "Understand your goals, your experience and where you are starting from."],
   ["Design", "Build a training approach with a reason behind every part."],

@@ -1,10 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { wanted } from "@/components/site/content";
 import { clack, tap, thud } from "@/components/site/sound";
 import { ask } from "@/lib/clients/browser";
 import Top from "./Top";
 export default function AskForm() {
   const [name, setName] = useState(""), [contact, setContact] = useState(""), [note, setNote] = useState(""), [site, setSite] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [done, setDone] = useState(false), [id] = useState(() => crypto.randomUUID());
+  useEffect(() => { const w = wanted(new URLSearchParams(location.search).get("for")); if (w) setNote((n) => n || w); }, []);
   const send = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); setErr(""); const r = await ask("/api/request", "POST", { id, name, contact, note, site }); setBusy(false); if (r.ok) { setDone(true); thud(); clack(); tap([24, 30, 40]); scrollTo(0, 0); } else setErr(r.message); };
   return <div className="as bk-page cl-page"><Top links={[["Your locker", "/locker"], ["The gym", "/"]]} />
     <main className="bk-main cl-main ask">{done ? <div className="cl-say" role="status"><h1>Sent to Dre</h1><p className="lead">He’ll reach out at {contact.trim()}. If he has a spot for you, he’ll send your own private link.</p><a className="cta" href="/">Back to the gym</a></div>

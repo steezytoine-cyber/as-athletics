@@ -33,7 +33,7 @@ Two things in Vercel make those changes show for everyone. Both are set up. With
 
 Every push to `main` updates the live site.
 
-`CLAUDE.md` and `docs/` hold the full brief for anyone (or any AI helper) building on this.
+Building on this, or using an AI helper? Start with `docs/STATUS.md`. The rules are in `AGENTS.md`.
 
 ## Credits
 

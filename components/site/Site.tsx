@@ -4,13 +4,13 @@ import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
-import { AS_PATH, METHOD, METRICS, PROGRAMS, STAGES } from "./content";
+import { AS_PATH, METHOD, METRICS, ONLINE, PACKAGES, PROGRAMS, STAGES } from "./content";
 import { J, clamp, endOfJourney, measure, ss } from "./journey";
 import { clink, setSound, tap } from "./sound";
 const World = dynamic(() => import("./World"), { ssr: false });
 const pic = (n: string) => `${(typeof window !== "undefined" && window.__AS_BASE) || "/"}stills/${n}.webp`;
 const Mark = ({ w = 5 }: { w?: number }) => <svg viewBox="220 90 740 325" aria-hidden="true"><path d={AS_PATH} fill="none" stroke="currentColor" strokeWidth={w * 2.2} pathLength={1} /></svg>;
-const NAV = [["Training", "training"], ["The method", "method"], ["Results", "results"], ["About Dre", "dre"]] as const;
+const NAV = [["Training", "training"], ["Prices", "prices"], ["The method", "method"], ["Results", "results"], ["About Dre", "dre"]] as const;
 
 function Programs({ pickProgram, chosen }: { pickProgram: (i: number) => void; chosen: number }) {
   const p = PROGRAMS[chosen];
@@ -22,6 +22,17 @@ function Programs({ pickProgram, chosen }: { pickProgram: (i: number) => void; c
         <figcaption aria-live="polite"><p>{p.what}</p><ul>{p.parts.map((x) => <li key={x}>{x}</li>)}</ul><a className="cta" href={`/book?program=${p.pic}`}>Book this training</a></figcaption></figure>
     </div>
     <p className="note">Example programs. Dre’s confirmed services go here before launch.</p>
+  </div></section>;
+}
+/** One plate on the bar for every session in the package. */
+function Prices() {
+  const [at, setAt] = useState(1), p = PACKAGES[at], most = PACKAGES[PACKAGES.length - 1].sessions;
+  return <section id="prices" className="band prices"><div className="wrap">
+    <h2>What it costs</h2><p className="lead">One-on-one with Dre, in person. Every session is 60 minutes.</p>
+    <div className="load" aria-hidden="true">{Array.from({ length: most }, (_, i) => <i key={i} className={i < p.sessions ? "on" : ""} style={{ "--i": i } as React.CSSProperties} />)}</div>
+    <div className="packs" role="group" aria-label="Packages">{PACKAGES.map((q, i) => <button key={q.id} id={`pack-${q.id}`} aria-pressed={i === at} onClick={() => setAt(i)}><span>{q.sessions} sessions</span><b>${q.price}</b><small>${q.price / q.sessions} a session</small></button>)}</div>
+    <div className="go"><a className="cta" id="want" href={`/request?for=${p.id}`}>Ask for {p.sessions} sessions</a><p>You pay Dre, he adds the credits, and you book your own times.</p></div>
+    <div className="online"><h3>Train online</h3><ul>{ONLINE.map((o) => <li key={o.id}><a href={`/request?for=${o.id}`}><span>{o.name}</span><b>${o.price}</b></a></li>)}</ul></div>
   </div></section>;
 }
 function Compare() {
@@ -92,6 +103,7 @@ export default function Site() {
       </div>
       <section className="quote band"><blockquote>{"“We’ll never know our full potential unless we push ourselves to find it”".split(" ").map((w, i) => <span key={i}><span className="w">{w}</span> </span>)}</blockquote><Mark /></section>
       <Programs chosen={chosen} pickProgram={setChosen} />
+      <Prices />
       <section id="method" className="band method"><div className="wrap"><h2>The A.S. method</h2><ol className="steps">{METHOD.map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol></div></section>
       <section id="results" className="band results"><div className="wrap"><div><h2>Put in the work</h2><p>Drag it. This is how client transformations will show here, once each client signs off and Dre approves the photos.</p></div><Compare /></div></section>
       <Telemetry />
