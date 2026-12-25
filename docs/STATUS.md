@@ -9,12 +9,15 @@ Updated 2026-12-25. Read this first. Keep it to one page: replace old lines, don
 3D homepage and statue. Client accounts, credits, real bookings, Dre booking people in, weekly repeats, client home, deleting a client. All tested by the owner. Dre's real packages and online prices on the homepage, and one-tap packages when he adds credits (2026-12-25).
 
 ## Next
-1. **Alerts, step 1: Dre's phone.** Plan in `ALERTS-PLAN.md`. Waiting for Dre on questions 6 and 7 below.
+1. **Alerts, step 1: Dre's phone.** Plan in `ALERTS-PLAN.md`. Use the suggested settings; nothing here waits on Dre.
 2. Alerts step 2 (reminders), step 3 (texts and email).
 3. Launch list, below.
 4. After launch: GrokBot, paying for credits through Dre's own Square, then our own client training system (workouts and progress).
 
-## Waiting on Dre (numbers from the text the owner sent him)
+## How we decide without Dre (owner, 2026-12-25)
+Dre is busy, so his open questions don't hold up building. Use the suggested default, make it something he can change himself at `/coach`, and list it below. The aim is to finish and hand over. After that he updates it himself from the repo.
+
+## To tie up with Dre, before or after launch
 4. Any other calendar in use? 5. OK with `as-athletics.com`? 6. What should his phone tell him? 7. Quiet hours 9 PM to 8 AM? 8. Texts to clients? 9. EIN, yes or no? 10. Days, hours, place, notice.
 Also: what comes with a package, how online programs are delivered, whether the $50 monthly one repeats, his portrait, story and photos.
 
