@@ -6,10 +6,7 @@ Updated 2026-12-25. Read this first. Keep it to one page: replace old lines, don
 > Continue the A.S. Athletics site. Read docs/STATUS.md, tell me in plain words where we are, then do the next step.
 
 ## Live at https://as-athletics.vercel.app
-3D homepage and statue. Client accounts, credits, real bookings, Dre booking people in, weekly repeats, client home, deleting a client. All tested by the owner.
-
-## Built, waiting for the owner's OK to go live
-- Dre's real packages and online prices on the homepage, and one-tap packages when he adds credits.
+3D homepage and statue. Client accounts, credits, real bookings, Dre booking people in, weekly repeats, client home, deleting a client. All tested by the owner. Dre's real packages and online prices on the homepage, and one-tap packages when he adds credits (2026-12-25).
 
 ## Next
 1. **Alerts, step 1: Dre's phone.** Plan in `ALERTS-PLAN.md`. Waiting for Dre on questions 6 and 7 below.
