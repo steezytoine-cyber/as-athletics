@@ -8,8 +8,8 @@ Updated 2026-12-25. Read this first. Keep it to one page: replace old lines, don
 ## Live at https://as-athletics.vercel.app
 3D homepage and statue. Client accounts, credits, real bookings, Dre booking people in, weekly repeats, client home, deleting a client. All tested by the owner. Dre's real packages and online prices on the homepage, and one-tap packages when he adds credits (2026-12-25).
 
-## Built, waiting for the owner's OK to go live
-- Alerts step 1, Dre's phone. Checked in a browser. The one thing only the live site can prove is a real phone ringing.
+## Just went live (2026-12-25), waiting on a real phone
+- Alerts step 1, Dre's phone. The owner still has to prove a real phone rings: Home Screen icon, sign in, Hours, Phone alerts, turn on.
 
 ## Next
 1. **Alerts, step 1: Dre's phone.** Plan in `ALERTS-PLAN.md`. Use the suggested settings; nothing here waits on Dre.
