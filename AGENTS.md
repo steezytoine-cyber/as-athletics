@@ -1,6 +1,6 @@
 # A.S. Athletics flagship site
 
-Read these before building: `docs/BUILD-PLAN.md`, then `docs/MASTER-PROMPT.md`. **Next phase: `docs/ACCOUNTS-PLAN.md`.** The reference sheets (`docs/references/`) are kept on the owner's Mac, not in this repo.
+Read these before building: `docs/BUILD-PLAN.md`, then `docs/MASTER-PROMPT.md`. Accounts, credits and bookings are done: `docs/ACCOUNTS-PLAN.md`. **Next phase: `docs/ALERTS-PLAN.md`** (waiting for the owner's answers). The reference sheets (`docs/references/`) are kept on the owner's Mac, not in this repo.
 
 ## Overrides to the master prompt (these win)
 - Accent is the logo gold `#F4CF4B`, everywhere the prompt says lime (`#A3E635`). Crimson `#EF4444` stays secondary.
