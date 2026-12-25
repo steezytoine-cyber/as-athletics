@@ -1,4 +1,5 @@
 // Real sessions. Every way a booking can change is one function here, taking who did it, so Dre's page today and his assistant later follow the same rules.
+import { tellDre } from "@/lib/alerts/alerts";
 import type { Actor } from "@/lib/clients/clients";
 import { log } from "@/lib/clients/clients";
 import { type CreditLine, readCredits } from "@/lib/clients/credits";
@@ -67,7 +68,7 @@ export async function book(q: Db, by: Actor, client: string, r: Request & { link
       const g = groupFor(s, r.link); if (r.link && !g) return no("bad-link", "This private link isn’t active any more. Ask Dre for a new one.");
       const ok = check(s, g, await taken(t, s.timeZone, r.date, r.date), r, now); if (!ok.ok) return ok;
       const have = await balanceOf(t, client); if (have < ok.credits) return no("credits", `This one uses ${ok.credits} credit${ok.credits === 1 ? "" : "s"} and you have ${have}. Message Dre to get more.`);
-      const [x] = await write(t, by, client, s, r.program, { credits: ok.credits, link: g?.id ?? null, state: s.approve && by === "client" ? "asked" : "booked", run: null }, [{ id: r.key, startsAt: ok.startsAt, endsAt: ok.endsAt, outsideOk: false }]); return { ok: true, session: x, balance: have - x.credits };
+      const [x] = await write(t, by, client, s, r.program, { credits: ok.credits, link: g?.id ?? null, state: s.approve && by === "client" ? "asked" : "booked", run: null }, [{ id: r.key, startsAt: ok.startsAt, endsAt: ok.endsAt, outsideOk: false }]); if (by === "client") await tellDre(t, { kind: x.state === "asked" ? "asked" : "booked", client, booking: x.id, startsAt: x.startsAt }, now); return { ok: true, session: x, balance: have - x.credits };
     });
   } catch (e) { if ((e as { code?: string }).code === "23P01") return no("taken", "That time isn’t open any more. Pick another one."); throw e; } // the database had the last word
 }
@@ -119,7 +120,7 @@ export async function cancelOwn(q: Db, client: string, id: string, expect: "back
     if (Date.parse(s.startsAt) <= now) return no("started", "This one has already started, so it can’t be cancelled. Message Dre.");
     const late = s.state === "booked" && !canCancel(s.startsAt, s.cancelHours, now), used = late && s.lateUses && s.credits > 0;
     if (used && expect === "back") return no("late", `It’s now under ${s.cancelHours} hours away, so your credits won’t come back. Cancel anyway?`);
-    await move(t, "client", r, s, late ? "late" : "cancelled", used ? null : "Cancelled"); return out();
+    await move(t, "client", r, s, late ? "late" : "cancelled", used ? null : "Cancelled"); await tellDre(t, { kind: "cancelled", client, booking: s.id, startsAt: s.startsAt }, now); return out();
   });
 }
 export type Act = "approve" | "decline" | "cancel" | "noshow" | "came" | "giveback";

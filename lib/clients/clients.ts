@@ -1,5 +1,6 @@
 // Everything that can be done to a client. No web code in here, so Dre's page today and his assistant later call exactly the same functions.
 // Every change takes who did it and writes it to client_history in the same step.
+import { tellDre } from "@/lib/alerts/alerts";
 import type { Db, Query } from "@/lib/booking/store";
 import { prepare } from "@/lib/booking/store";
 import { hashOf, newToken } from "./tokens";
@@ -59,7 +60,9 @@ export async function editClient(q: Db, by: Actor, client: string, x: { name?: s
     return true;
   });
 }
-export async function askToTrain(q: Db, r: { id: string; name: string; contact: string; note: string }) { await prepare(q); await q("insert into training_requests (id, name, contact, note) values ($1, $2, $3, $4) on conflict (id) do nothing", [r.id, r.name, r.contact, r.note]); }
+export async function askToTrain(q: Db, r: { id: string; name: string; contact: string; note: string }) {
+  await prepare(q); await q.tx(async (t) => { if ((await t("insert into training_requests (id, name, contact, note) values ($1, $2, $3, $4) on conflict (id) do nothing returning id", [r.id, r.name, r.contact, r.note])).rows.length) await tellDre(t, { kind: "spot", request: r.id }); });
+}
 export async function closeRequest(q: Db, id: string) { await prepare(q); await q("update training_requests set closed_at = now() where id = $1 and closed_at is null", [id]); }
 
 /** Slows down anyone hammering a form. True means stop. Counts this try too. */

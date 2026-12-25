@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Top from "@/components/client/Top";
 import { clack, clink, tap, thud } from "@/components/site/sound";
 import { clearDevice, readDevice, saveDevice } from "@/lib/booking/client";
 import { BOOKING } from "@/lib/booking/config";
 import { type Group, newId, newKey, type Range, Settings, START, tidy, todo } from "@/lib/booking/settings";
 import { clock, longDate, nowIn } from "@/lib/booking/time";
+import Alerts, { quietHere } from "./Alerts";
 import Flip from "./Flip";
 import Door, { COACH } from "./Door";
 
@@ -30,6 +31,7 @@ export default function Coach() {
   const take = (x: Settings, v: number, isNew: boolean) => { const y = isNew ? { ...START } : x; setBase(y); setS(y); setVersion(v); setNever(isNew); };
   const live = async () => { const r = await fetch("/api/coach/settings", { cache: "no-store" }); if (r.status === 401) return setMode("locked"); if (!r.ok) return setMode("down"); const j = await r.json() as { version: number; settings: Settings }; take(j.settings, j.version, !j.version); setMode("live"); };
   useEffect(() => { void (async () => { try { const j = await (await fetch("/api/coach/session", { cache: "no-store" })).json() as { ready: boolean; signedIn: boolean }; if (j.ready) { if (j.signedIn) await live(); else setMode("locked"); } else { const d = readDevice(); take(d ?? START, 0, !d); setMode("device"); } } catch { setMode("down"); } })(); }, []);
+  const [phones, setPhones] = useState<number | null>(null), count = useCallback((n: number) => setPhones(n), []);
   const dirty = !same(base, s), g = s.groups.find((x) => x.id === who), week = g ? g.week : s.open, left = todo(s), today = nowIn(s.timeZone).date;
   useEffect(() => { if (!dirty) return; const f = (e: BeforeUnloadEvent) => e.preventDefault(); addEventListener("beforeunload", f); return () => removeEventListener("beforeunload", f); }, [dirty]);
   const put = (x: Partial<Settings>) => { setS((o) => ({ ...o, ...x })); setNote(null); }, putG = (x: Partial<Group>) => put({ groups: s.groups.map((y) => y.id === who ? { ...y, ...x } : y) });
@@ -50,11 +52,11 @@ export default function Coach() {
   return <div className="as bk-page co-page">
     <Top links={COACH} here="/coach" />
     <main className="bk-main">
-      <div className="bk-top"><h1>Your hours</h1>{mode === "device" && <p className="practice"><b>Practice mode.</b> Changes save on this device only, so other people won’t see them yet.</p>}{mode === "live" && <button id="out" className="ghost" onClick={() => void fetch("/api/coach/session", { method: "DELETE" }).then(() => { setMode("locked"); setS(START); setBase(START); })}>Sign out</button>}</div>
+      <div className="bk-top"><h1>Your hours</h1>{mode === "device" && <p className="practice"><b>Practice mode.</b> Changes save on this device only, so other people won’t see them yet.</p>}{mode === "live" && <button id="out" className="ghost" onClick={() => void quietHere().then(() => fetch("/api/coach/session", { method: "DELETE" })).then(() => { setMode("locked"); setS(START); setBase(START); })}>Sign out</button>}</div>
       {mode === "" && <p className="tell">Loading your hours.</p>}{mode === "down" && <div className="oops" role="alert"><p>Your hours didn’t load.</p><button id="retry" className="cta" onClick={() => location.reload()}>Try again</button></div>}
       {mode === "locked" && <Door onIn={live} />}
       {(mode === "device" || mode === "live") && <>
-        <ul className="ready"><li className={left.includes("hours") ? "" : "ok"}><a href="#hours">{left.includes("hours") ? "Set your open hours" : `${hoursIn(s.open)} open hours a week`}</a></li><li className={left.includes("place") ? "" : "ok"}><a href="#rules">{left.includes("place") ? "Add where you train" : "Training spot set"}</a></li><li className="ok"><a href="#rules">{s.cancelHours} hour cancellation</a></li><li className="ok"><span>{BOOKING.sessions.map((x) => `${x.minutes} min is ${x.credits} credit${x.credits > 1 ? "s" : ""}`).join(", ")}</span></li></ul>
+        <ul className="ready"><li className={left.includes("hours") ? "" : "ok"}><a href="#hours">{left.includes("hours") ? "Set your open hours" : `${hoursIn(s.open)} open hours a week`}</a></li><li className={left.includes("place") ? "" : "ok"}><a href="#rules">{left.includes("place") ? "Add where you train" : "Training spot set"}</a></li><li className="ok"><a href="#rules">{s.cancelHours} hour cancellation</a></li><li className="ok"><span>{BOOKING.sessions.map((x) => `${x.minutes} min is ${x.credits} credit${x.credits > 1 ? "s" : ""}`).join(", ")}</span></li>{mode === "live" && phones !== null && <li className={phones ? "ok" : ""}><a href="#alerts">{phones ? `Alerts on ${phones} device${phones > 1 ? "s" : ""}` : "Turn on phone alerts"}</a></li>}</ul>
         {never && <p className="tell">The calendar shows made-up sample hours until you save for the first time. Not sure of your schedule yet? Save it empty and clients will see “Hours coming soon”.</p>}
 
         <section id="hours" className="co"><h2>Weekly hours</h2><div className="tabs" role="group" aria-label="Whose hours">{[["open", "Everyone"], ...s.groups.map((x) => [x.id, x.name])].map(([k, n]) => <button key={k} id={`tab-${k}`} aria-pressed={who === k} className={k === "open" ? "gold" : "steel"} onClick={() => { setWho(k); setSure(""); clink(.6); tap(); }}>{n || "Private group"}</button>)}<button id="tab-new" className="new" onClick={newGroup}>+ Private link</button></div>
@@ -81,6 +83,7 @@ export default function Coach() {
           <Flip id="approve" on={s.approve} set={(v) => put({ approve: v })}>I okay each booking first</Flip>
           <Flip id="lateUses" on={s.lateUses} set={(v) => put({ lateUses: v })}>Late cancels and no-shows use the credits</Flip>
           <Flip id="pause" on={s.paused} set={(v) => put({ paused: v })}>Pause all booking for now</Flip></div></section>
+        {mode === "live" && <Alerts a={s.alerts} set={(alerts) => put({ alerts })} onCount={count} />}
         {mode === "device" && !never && <button id="wipe" className="ghost" onClick={() => { clearDevice(); take(START, 0, true); setWho("open"); setNote(["Practice hours cleared. The calendar is back to sample hours.", false]); clack(); }}>Clear practice hours on this device</button>}
       </>}
     </main>

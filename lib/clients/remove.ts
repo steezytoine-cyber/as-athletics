@@ -13,6 +13,7 @@ export async function removeClient(q: Db, by: Extract<Actor, "coach" | "assistan
     const name = plain(String(c.name)); if (![name, name.split(" ")[0]].includes(plain(typed))) return { ok: false, code: "name", message: "That name doesn’t match, so nothing was deleted." };
     const [n] = (await t("select (select count(*) from bookings where client_id = $1) as sessions, (select count(*) from bookings where client_id = $1 and status in ('asked', 'booked') and starts_at > now()) as ahead, (select coalesce(sum(amount), 0) from credit_entries where client_id = $1) as credits", [client])).rows, r = { sessions: Number(n.sessions), ahead: Number(n.ahead), credits: Number(n.credits) };
     await t("select set_config('site.removing', $1, true)", [client]); // unlocks the histories for this one client, and only until this step ends
+    await t("delete from alerts where client_id = $1 or booking_id in (select id from bookings where client_id = $1) or request_id in (select id from training_requests where client_id = $1)", [client]); await t("delete from alert_devices where client_id = $1", [client]);
     for (const table of ["credit_entries", "bookings", "client_history", "client_sessions", "challenges", "passkeys", "invites", "training_requests"]) await t(`delete from ${table} where client_id = $1`, [client]);
     await t("delete from clients where id = $1", [client]); await t("insert into client_removals (actor, sessions, ahead, credits) values ($1, $2, $3, $4)", [by, r.sessions, r.ahead, r.credits]);
     return { ok: true, ...r };

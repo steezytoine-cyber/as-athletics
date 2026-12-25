@@ -69,6 +69,16 @@ export const MIGRATIONS: { id: number; name: string; sql: string[] }[] = [
     // What stays behind: that somebody was deleted, by whom and how much went. Never who they were.
     "create table client_removals (id bigint generated always as identity primary key, actor text not null check (actor in ('coach', 'assistant')), sessions int not null, ahead int not null, credits int not null, at timestamptz not null default now())",
   ] },
+  { id: 8, name: "alerts", sql: [
+    // What happened and who should hear, never the words or a name: those are written at the moment of sending, from what is true then. The unique key makes a second copy impossible.
+    "create table alerts (id bigint generated always as identity primary key, key text not null unique, who text not null check (who in ('coach', 'client')), kind text not null, client_id uuid references clients, booking_id uuid references bookings, request_id uuid references training_requests, day date, due timestamptz not null, state text not null default 'waiting' check (state in ('waiting', 'sending', 'sent', 'failed', 'dropped')), tries int not null default 0, made_at timestamptz not null default now(), changed_at timestamptz not null default now(), check (who = 'coach' or client_id is not null))",
+    "create index alerts_due on alerts (due) where state in ('waiting', 'sending')",
+    "create index alerts_booking on alerts (booking_id) where booking_id is not null",
+    // One row per phone or computer that said yes. `seal` ties Dre's devices to his passcode: change it and they all go quiet.
+    "create table alert_devices (id uuid primary key default gen_random_uuid(), who text not null check (who in ('coach', 'client')), client_id uuid references clients, endpoint text not null unique, p256dh text not null, auth text not null, name text not null, origin text not null, seal text, made_at timestamptz not null default now(), last_ok timestamptz, check ((who = 'client') = (client_id is not null)))",
+    // The site's own signing keys for phone notifications, made once by the site itself. Phones stay signed up only as long as these stay the same.
+    "create table alert_keys (id int primary key check (id = 1), public text not null, private text not null, made_at timestamptz not null default now())",
+  ] },
 ];
 export async function migrate(q: Query, tx: Tx) {
   const top = MIGRATIONS.at(-1)!.id;

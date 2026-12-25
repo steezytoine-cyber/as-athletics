@@ -1,0 +1,2 @@
+{ "id": "/coach", "name": "A.S. Coach", "short_name": "A.S. Coach", "description": "Dre's side of A.S. Athletics", "start_url": "/coach/sessions", "scope": "/", "display": "standalone", "background_color": "#09090B", "theme_color": "#09090B",
+  "icons": [{ "src": "/icons/192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icons/512.png", "sizes": "512x512", "type": "image/png" }, { "src": "/icons/512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }] }

@@ -8,6 +8,9 @@ Updated 2026-12-25. Read this first. Keep it to one page: replace old lines, don
 ## Live at https://as-athletics.vercel.app
 3D homepage and statue. Client accounts, credits, real bookings, Dre booking people in, weekly repeats, client home, deleting a client. All tested by the owner. Dre's real packages and online prices on the homepage, and one-tap packages when he adds credits (2026-12-25).
 
+## In progress on the working branch, not live
+- Alerts step 1: engine, timer, Dre's controls on `/coach`, Home Screen icon. Unit tests pass. Still to do: check in a browser at phone and desktop size, `MAP.md`, owner's review, then a real test on a phone.
+
 ## Next
 1. **Alerts, step 1: Dre's phone.** Plan in `ALERTS-PLAN.md`. Use the suggested settings; nothing here waits on Dre.
 2. Alerts step 2 (reminders), step 3 (texts and email).

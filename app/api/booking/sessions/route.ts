@@ -1,10 +1,12 @@
+import { after } from "next/server";
 import { z } from "zod";
+import { sendSoon } from "@/lib/alerts/alerts";
 import { PROGRAMS } from "@/components/site/content";
 import { check, groupFor, practiceRef } from "@/lib/booking/engine";
 import { current, LINK } from "@/lib/booking/server";
 import { book } from "@/lib/booking/sessions";
 import { db } from "@/lib/booking/store";
-import { fromUs } from "@/lib/coach/auth";
+import { fromUs, seal } from "@/lib/coach/auth";
 import { tooFast } from "@/lib/clients/clients";
 import { NO } from "@/lib/clients/http";
 import { CLIENT_COOKIE, me, readCookie } from "@/lib/clients/session";
@@ -18,5 +20,5 @@ export async function POST(req: Request) {
   if (!fromUs(req) || !z.uuid().safeParse(p.data.key).success) return no("bad-request", "Open this from the A.S. Athletics site.", 403);
   const m = await me(db, readCookie(req, CLIENT_COOKIE)); if (!m) return no("signin", "Sign in to book.", 401); // who is booking comes from the sign-in, never from the page
   if (await tooFast(db, "book", m.id, 40, 600, 10)) return no("slow", "That’s a lot of tries. Give it ten minutes.", 429);
-  const r = await book(db, "client", m.id, { ...p.data, link }); return out(r, r.ok ? 200 : 409);
+  const r = await book(db, "client", m.id, { ...p.data, link }); if (r.ok) after(() => sendSoon(db, seal())); return out(r, r.ok ? 200 : 409);
 }
