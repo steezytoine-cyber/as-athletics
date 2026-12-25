@@ -47,6 +47,7 @@ Weighed and left out: **WhatsApp** (another app and another approval), **texts f
 
 ## Dre's domain (owner, 2026-12-25: the site will live on a domain Dre pays for)
 Sign-ins, phone notifications and the Home Screen icon all belong to one exact web address. None of them move when the address changes. So:
+0. His current address, `as-athletics.square.site`, is Square's and can't be moved here (`DRE-CURRENT-SITE.md`). Recommended: `as-athletics.com`.
 1. Dre buys the domain in his own account, so he owns it. Auto-renew on: if it lapses, the site, sign-ins and email all stop.
 2. Pick one main address, with or without `www`, and send the other one to it. To a sign-in they are two different places.
 3. Connect it before any real client joins, and before Dre turns on alerts on his own phone for good. Until then alerts are only for trying out.
@@ -75,6 +76,10 @@ The code has no web address written into it (checked 2026-12-25), so connecting 
 Step 1 can be built before the domain is bought. Step 2 can be built too, but not switched on for real clients until it is connected.
 Start Dre's Twilio registration once the pages from 3 are up, so building 1 and 2 is not held back.
 
+## After this phase
+- **Pay for credits with Dre's own Square.** Square tells our site when a payment is complete, and only then are credits added, once per payment. Needs his package prices, session length and his OK. Its own plan first.
+- **GrokBot.** Reports say Grok Bot can connect to a custom tool server (MCP); check it on Dre's own account, since plan limits are unclear. Ours would be one private address on the domain, with its own key and limits, calling the same functions as `/coach` with the actor `assistant`. So it needs the final domain first. It can read the same alerts; it never sends its own copies. Deleting a client and taking credits off should need Dre's yes.
+
 ## Tests to add
 Each alert written once under double taps and races; none when the change fails; a cancelled or changed session sends no reminder; every quiet-hours edge, both clock changes and a client in another time zone; a dead phone is forgotten; a sender that is down never blocks a booking; no private hours or other clients in any words; deleting a client erases theirs; preview copies send nothing.
 
@@ -85,4 +90,4 @@ Each alert written once under double taps and races; none when the change fails;
 4. Quiet hours 9 PM to 8 AM, with same-day changes let through?
 5. For Dre: does he have an EIN, and is he happy to hold the texting account?
 6. For the owner: whose Vercel account should the site live on at launch, and who pays for it?
-7. For Dre: which domain name, and does he own one already?
+7. For Dre: `as-athletics.com`? He has no domain of his own yet as far as we know.
