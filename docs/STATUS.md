@@ -34,4 +34,4 @@ Also: what comes with a package, how online programs are delivered, whether the 
 
 ## Where files live
 - GitHub `steezytoine-cyber/as-athletics` is the master copy. Everything finished is pushed there.
-- The owner's computer: Desktop folder `steezocodez - A.S. Athletics`. `Site` in it is a copy of this repo (update with `git pull`), next to `Pictures`, `For Dre`, `References` and `Old chats`. A cloud chat reaches it only after the owner shares it in the Claude desktop app (Settings, Claude Code, Remote Control). Look before moving or renaming anything of theirs.
+- The owner's Mac: `Desktop/steezocodez/A.S. Athletics`, shared with cloud chats since 2026-12-25 and tidied. `Site` is a copy of this repo, next to `Pictures`, `For Dre`, `References` and `Old chats`. It does not update by itself: bring it up to date at each finished step, after showing the owner what changes. Look before moving anything of theirs.
