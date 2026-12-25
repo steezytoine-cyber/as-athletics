@@ -8,6 +8,7 @@ Read these before building: `docs/BUILD-PLAN.md`, then `docs/MASTER-PROMPT.md`. 
 - Logo: `public/as-logo.svg` is the approved logo file (owner's decision, 2026-12-23). Use it for everything.
 - GrokBot is Dre's own existing account. Build a swappable adapter; what his account supports is unknown.
 - Dre's answers, 2026-12-24: 30 min is 1 credit and 60 min is 2. Cancelling needs 24 hours. His hours are not known yet; he will set them himself at `/coach`. Central time is confirmed (owner, 2026-12-24). **Canvas Training must not be named, linked or integrated anywhere on this site**, so Part III and Phase 4 of the master prompt are off. His other clients book through a neutral private link that shows hours only they can see. The public calendar must never reveal that private hours exist.
+- The site will live on a domain Dre pays for (owner, 2026-12-25). Sign-ins and phone alerts belong to one exact address, so connect it before real clients join: `docs/ALERTS-PLAN.md`. Never write a web address into the code.
 - Haptics on taps and booking (visual pulse on iPhone). Gym sounds off until unmuted, small corner button.
 - Gritty, vintage, cinematic. The owner rejected the first version (`previous-version/`) as too basic. The hero equipment must be the baked Blender models in `public/models`.
 
