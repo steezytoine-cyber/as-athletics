@@ -15,7 +15,8 @@ export function setSound(v: boolean) {
     if (ac) { void ac.resume(); bus.gain.setTargetAtTime(v ? 0.9 : 0, ac.currentTime, 0.12); }
   } catch { /* sound is optional */ }
 }
-export const rush = (v: number) => { if (on && ac) wind.gain.setTargetAtTime(Math.min(0.32, v), ac.currentTime, 0.08); };
+/** The whoosh, as loud as the scroll is fast. Each call also books its own fade-out, which the next call pushes back. So when the scene stops drawing (scrolled past, another app, a slow phone) it dies away instead of getting stuck. */
+export const rush = (v: number) => { if (!on || !ac) return; const g = wind.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(Math.min(0.32, v), t, 0.08); g.setTargetAtTime(0, t + 0.2, 0.12); };
 const ring = (f: number, d: number, g: number, type: OscillatorType = "sine") => { const o = ac!.createOscillator(), a = ac!.createGain(), t = ac!.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(a).connect(bus); o.start(); o.stop(t + d); };
 const hit = (len: number, freq: number, g: number) => { const n = ac!.createBufferSource(), l = ac!.createBiquadFilter(), a = ac!.createGain(), t = ac!.currentTime; n.buffer = noise(len); l.frequency.value = freq; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0001, t + len); n.connect(l).connect(a).connect(bus); n.start(); };
 export const clink = (g = 1) => { if (!on || !ac) return; const k = 0.95 + Math.random() * 0.1; [1870, 2743, 4132, 5870].forEach((f, i) => ring(f * k, 0.5 - i * 0.09, 0.05 * g)); hit(0.03, 6000, 0.12 * g); };

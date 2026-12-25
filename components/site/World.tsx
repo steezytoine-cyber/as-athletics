@@ -79,7 +79,7 @@ function Journey({ kit, man, high }: { kit: Record<string, Piece>; man: Athlete;
 
   useFrame(({ clock }, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05), k = clock.elapsedTime, s = st.current; if (s.t0 < 0) s.t0 = k; const intro = 1 - Math.pow(1 - clamp((k - s.t0) / 1.9), 4);
-    readScroll(); J.frames++; const before = J.T; J.T = Math.abs(J.target - J.T) > 2.2 ? J.target : lerp(J.T, J.target, 1 - Math.exp(-dt * 9)); const v = (J.T - before) / Math.max(dt, 1e-3); J.vel = lerp(J.vel, Math.abs(v), 0.12);
+    readScroll(); J.frames++; const before = J.T; J.T = Math.abs(J.target - J.T) > 2.2 ? J.target : lerp(J.T, J.target, 1 - Math.exp(-dt * 9)); const v = (J.T - before) / Math.max(dt, 1e-3); J.vel = lerp(J.vel, Math.abs(v), 1 - Math.exp(-dtRaw * 7.7)); // by time, not by frame, so a slow phone settles just as fast
     J.sx = lerp(J.sx, J.px, 1 - Math.exp(-dt * 4)); J.sy = lerp(J.sy, J.py, 1 - Math.exp(-dt * 4)); J.shake *= Math.exp(-dt * 6); rush(J.vel * 0.16);
     const T = J.T, zone = Math.floor(T); if (zone !== s.zone) { if (s.zone >= 0) { clink(); tap(10); } s.zone = zone; }
     const h = local(0), d = local(1), f = local(2), di = local(3), st4 = local(4), pf = local(5), fg = local(6), ev = local(7), side = wide ? 1 : 0;
