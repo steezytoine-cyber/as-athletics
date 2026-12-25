@@ -1,7 +1,9 @@
 "use client";
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import { clack, clink, tap, thud } from "@/components/site/sound";
+import { quietHere } from "@/lib/alerts/browser";
 import { ask, first, joinWith, signIn } from "@/lib/clients/browser";
+import { MINE } from "./Alerts";
 import { Ahead, Card, Floor, Kept, useHome } from "./Home";
 import Locker from "./Locker";
 import Top from "./Top";
@@ -22,7 +24,7 @@ export default function Client({ page }: { page: "join" | "locker" }) {
     if (r.ok) { if (page === "join") history.replaceState(null, "", "/locker"); else await look(); return swing(); }
     if (r.code === "link") return setAt("dead"); if (r.code === "paused") return setAt("paused"); setErr(r.message); setHave(r.code === "have");
   };
-  const out = async () => { setBusy(true); const r = await ask("/api/client/session", "DELETE"); setBusy(false); if (!r.ok) return setErr(r.message); setName(""); setFresh(false); setErr(""); setAt("out"); clack(); tap(20); };
+  const out = async () => { setBusy(true); await quietHere(MINE); const r = await ask("/api/client/session", "DELETE"); setBusy(false); if (!r.ok) return setErr(r.message); setName(""); setFresh(false); setErr(""); setAt("out"); clack(); tap(20); };
   const oops = err && <p className="err" role="alert">{err}</p>;
   return <div className="as bk-page cl-page"><Top links={[["Calendar", "/book"], ["The gym", "/"]]} />
     <main className="bk-main cl-wrap"><div className={`cl-main${at === "in" ? " home" : ""}`}><div className="cl-say" aria-live="polite">

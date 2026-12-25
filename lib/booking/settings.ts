@@ -6,9 +6,12 @@ const range = z.tuple([time, time]).refine(([a, b]) => a < b, "The end has to be
 export const tidy = (r: Range[]): Range[] => { const out: Range[] = []; for (const [a, b] of [...r].sort((x, y) => x[0] - y[0])) { const l = out.at(-1); if (l && a <= l[1]) l[1] = Math.max(l[1], b); else out.push([a, b]); } return out; };
 const week = z.array(z.array(range).max(12)).length(7).transform((w) => w.map((d) => tidy(d as Range[])));
 const zone = z.string().max(60).refine((t) => { try { new Intl.DateTimeFormat("en-US", { timeZone: t }); return true; } catch { return false; } }, "That time zone is not known.");
+/** What clients' phones tell them. `firstHours`: before free cancelling ends. `soonHours`: before the session. */
+export const CLIENTS = { changes: true, credits: true, first: true, firstHours: 3, soon: true, soonHours: 2 };
 /** What Dre's phone tells him. Suggested by us, his to change at /coach. Quiet from and to the same time means never quiet. */
-export const ALERTS = { on: true, booked: true, asked: true, cancelled: true, spot: true, morning: true, morningAt: 480, quietFrom: 1260, quietTo: 480 };
-const Alerts = z.object({ on: z.boolean(), booked: z.boolean(), asked: z.boolean(), cancelled: z.boolean(), spot: z.boolean(), morning: z.boolean(), morningAt: time.min(300).max(660), quietFrom: time.max(1410), quietTo: time.max(1410) });
+export const ALERTS = { on: true, booked: true, asked: true, cancelled: true, spot: true, morning: true, morningAt: 480, quietFrom: 1260, quietTo: 480, clients: CLIENTS };
+const Alerts = z.object({ on: z.boolean(), booked: z.boolean(), asked: z.boolean(), cancelled: z.boolean(), spot: z.boolean(), morning: z.boolean(), morningAt: time.min(300).max(660), quietFrom: time.max(1410), quietTo: time.max(1410),
+  clients: z.object({ changes: z.boolean(), credits: z.boolean(), first: z.boolean(), firstHours: z.int().min(1).max(24), soon: z.boolean(), soonHours: z.int().min(1).max(12) }).default(CLIENTS) });
 export const Settings = z.object({
   sample: z.boolean(), // true only until Dre saves for the first time
   timeZone: zone,

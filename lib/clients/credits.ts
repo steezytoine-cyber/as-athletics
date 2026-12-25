@@ -1,4 +1,5 @@
 // Credits: a list of changes that only grows. Dre adds them by hand after he is paid; bookings will add their own lines in step 3.
+import { tellClient } from "@/lib/alerts/alerts";
 import type { Db } from "@/lib/booking/store";
 import { prepare } from "@/lib/booking/store";
 import type { Actor } from "./clients";
@@ -20,7 +21,7 @@ export async function moveCredits(q: Db, by: Actor, client: string, m: { key: st
     const [had] = (await t("select client_id, amount, reason from credit_entries where key = $1", [m.key])).rows, now = Number((await t("select coalesce(sum(amount), 0) as n from credit_entries where client_id = $1", [client])).rows[0].n);
     if (had) return had.client_id === client && Number(had.amount) === m.amount && had.reason === m.reason ? { ok: true, balance: now } : { ok: false, code: "differs", message: "Your last try did go through. Check the history before you change anything else." };
     if (now + m.amount < 0) return { ok: false, code: "short", message: now ? `They only have ${now} credit${now === 1 ? "" : "s"} to take off.` : "They have no credits to take off." };
-    const { rows } = await t("insert into credit_entries (client_id, kind, amount, reason, actor, key) values ($1, $2, $3, $4, $5, $6) returning balance_after", [client, m.amount > 0 ? "added" : "corrected", m.amount, m.reason, by, m.key]);
+    const { rows } = await t("insert into credit_entries (client_id, kind, amount, reason, actor, key) values ($1, $2, $3, $4, $5, $6) returning balance_after", [client, m.amount > 0 ? "added" : "corrected", m.amount, m.reason, by, m.key]); if (m.amount > 0 && by !== "client") await tellClient(t, { kind: "credits", client, key: m.key, n: m.amount });
     return { ok: true, balance: Number(rows[0].balance_after) };
   });
 }

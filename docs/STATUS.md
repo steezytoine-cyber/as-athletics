@@ -8,12 +8,13 @@ Updated 2026-12-25. Read this first. Keep it to one page: replace old lines, don
 ## Live at https://as-athletics.vercel.app
 3D homepage and statue. Client accounts, credits, real bookings, Dre booking people in, weekly repeats, client home, deleting a client. All tested by the owner. Dre's real packages and online prices on the homepage, and one-tap packages when he adds credits (2026-12-25).
 
-## Just went live (2026-12-25), waiting on a real phone
-- Alerts step 1, Dre's phone. The owner still has to prove a real phone rings: Home Screen icon, sign in, Hours, Phone alerts, turn on.
+## Built, waiting for the owner's OK to go live
+- Alerts step 2: reminders and client alerts, turned on by each client in their locker. Checked in a browser. After it is live the owner tries it with a test client.
+- Alerts step 1, Dre's phone, is live and rang on the owner's phone (2026-12-25).
 
 ## Next
-1. **Alerts, step 1: Dre's phone.** Plan in `ALERTS-PLAN.md`. Use the suggested settings; nothing here waits on Dre.
-2. Alerts step 2 (reminders), step 3 (texts and email).
+1. Alerts step 2 live, once the owner says so.
+2. Alerts step 3 (texts and email): needs the domain and Dre's own Twilio account, so it may wait until after launch. Phone alerts already work without it.
 3. Launch list, below.
 4. After launch: GrokBot, paying for credits through Dre's own Square, then our own client training system (workouts and progress).
 

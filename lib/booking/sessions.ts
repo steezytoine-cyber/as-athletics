@@ -1,9 +1,10 @@
 // Real sessions. Every way a booking can change is one function here, taking who did it, so Dre's page today and his assistant later follow the same rules.
-import { tellDre } from "@/lib/alerts/alerts";
+import { tellClient, tellDre } from "@/lib/alerts/alerts";
 import type { Actor } from "@/lib/clients/clients";
 import { log } from "@/lib/clients/clients";
 import { type CreditLine, readCredits } from "@/lib/clients/credits";
 import { createHash, randomInt } from "node:crypto";
+import { wanted } from "@/lib/alerts/rules";
 import { BOOKING } from "./config";
 import { allHours, type Booked, canCancel, check, checkDre, groupFor, MOST_WEEKS, type Refusal, type Request } from "./engine";
 import type { Settings } from "./settings";
@@ -12,7 +13,7 @@ import { addDays, clock, nowIn, toInstant, weekday } from "./time";
 export type State = "asked" | "booked" | "declined" | "cancelled" | "late" | "noshow";
 /** `back`: the credits it took were returned. */
 export type Session = { id: string; ref: string; program: string; date: string; start: number; minutes: number; startsAt: string; endsAt: string; credits: number; state: State; cancelHours: number; lateUses: boolean; back: boolean };
-export type CoachSession = Session & { client: string; name: string; contact: string; link: string; outside: boolean; run: { n: number; of: number; left: number } | null };
+export type CoachSession = Session & { client: string; name: string; contact: string; link: string; outside: boolean; run: { n: number; of: number; left: number } | null; /** Their own phone tells them when Dre changes this. */ rings: boolean };
 // run: which one this is in a weekly run, and how many after it are still on
 export type Done<T = object> = Refusal | ({ ok: true } & T);
 const no = (code: string, message: string): Refusal => ({ ok: false, code, message });
@@ -95,7 +96,7 @@ export async function bookFor(q: Db, by: "coach" | "assistant", client: string, 
       for (const date of dates) { const ok = checkDre(s, { ...r, date }, now); if (!ok.ok) return many ? no(ok.code, `${shortDay(date)}: ${ok.message}`) : ok; each = r.credits ? ok.credits : 0; slots.push({ id: slots.length ? idFor(r.key, date) : r.key, startsAt: ok.startsAt, endsAt: ok.endsAt, outsideOk: ok.outside }); }
       const [o] = await overlaps(t, slots, s.timeZone); if (o) { const when = many ? `${shortDay(o.date)}, ${o.span}` : o.span; return no("taken", o.asked ? `${o.name} asked for ${when}. Answer that one first.` : `${o.name} already has ${when}.`); }
       const have = await balanceOf(t, client), cost = each * slots.length; if (have < cost) return no("credits", `${c.name} has ${have} credit${have === 1 ? "" : "s"} and this uses ${cost}. Add credits first, or book it without them.`);
-      await write(t, by, client, s, r.program, { credits: each, link: null, state: "booked", run: many ? r.key : null }, slots); return out(have - cost);
+      await write(t, by, client, s, r.program, { credits: each, link: null, state: "booked", run: many ? r.key : null }, slots); await tellClient(t, { kind: "putin", client, key: r.key, booking: r.key, startsAt: slots[0].startsAt }, now); return out(have - cost);
     });
   } catch (e) { if ((e as { code?: string }).code === "23P01") return no("taken", "Somebody just took that time. Pick another one."); throw e; }
 }
@@ -130,13 +131,13 @@ export async function act(q: Db, by: Actor, id: string, what: Act, now = Date.no
   return inTurn(q, async (t) => {
     const { settings } = await settingsIn(t); await letGo(t, settings.timeZone, now); const r = await find(t, id); if (!r) return GONE;
     const s = shape(r, settings.timeZone), begun = Date.parse(s.startsAt) <= now, wrong = no("state", "That already changed. Take another look.");
-    const out = async () => ({ ok: true as const, session: (await full(t, settings, "b.id = $1", [id]))[0] });
-    if (what === "approve") { if (s.state === "booked") return out(); if (s.state !== "asked") return wrong; await move(t, by, r, s, "booked", null); }
-    else if (what === "decline") { if (s.state === "declined") return out(); if (s.state !== "asked") return wrong; await move(t, by, r, s, "declined", "Dre couldn’t make it"); }
-    else if (what === "cancel") { if (s.state === "cancelled") return out(); if (s.state !== "asked" && s.state !== "booked") return wrong; if (begun) return no("started", "This one already started. Mark it as a no-show instead."); await move(t, by, r, s, "cancelled", "Dre cancelled"); }
+    const out = async () => ({ ok: true as const, session: (await full(t, settings, "b.id = $1", [id]))[0] }), tell = (kind: "yes" | "cant" | "dropped") => tellClient(t, { kind, client: String(r.client_id), key: s.id, booking: s.id, startsAt: s.startsAt }, now);
+    if (what === "approve") { if (s.state === "booked") return out(); if (s.state !== "asked") return wrong; await move(t, by, r, s, "booked", null); await tell("yes"); }
+    else if (what === "decline") { if (s.state === "declined") return out(); if (s.state !== "asked") return wrong; await move(t, by, r, s, "declined", "Dre couldn’t make it"); await tell("cant"); }
+    else if (what === "cancel") { if (s.state === "cancelled") return out(); if (s.state !== "asked" && s.state !== "booked") return wrong; if (begun) return no("started", "This one already started. Mark it as a no-show instead."); await move(t, by, r, s, "cancelled", "Dre cancelled"); await tell("dropped"); }
     else if (what === "noshow") { if (s.state === "noshow") return out(); if (s.state !== "booked") return wrong; if (!begun) return no("early", "It hasn’t started yet."); await move(t, by, r, s, "noshow", s.lateUses ? null : "Missed session"); }
     else if (what === "came") { if (s.state === "booked") return out(); if (s.state !== "noshow") return wrong; if (s.back) return no("back", "The credits already went back, so this stays as it is."); await move(t, by, r, s, "booked", null); }
-    else { if (s.back) return out(); if (!s.credits || (s.state !== "late" && s.state !== "noshow")) return wrong; await giveCredits(t, by, String(r.client_id), s, "Dre gave it back"); await log(t, String(r.client_id), by, "credits given back", { booking: s.id, ref: s.ref }); }
+    else { if (s.back) return out(); if (!s.credits || (s.state !== "late" && s.state !== "noshow")) return wrong; await giveCredits(t, by, String(r.client_id), s, "Dre gave it back"); await log(t, String(r.client_id), by, "credits given back", { booking: s.id, ref: s.ref }); await tellClient(t, { kind: "credits", client: String(r.client_id), key: `back:${s.id}`, booking: s.id, n: s.credits }, now); }
     return out();
   });
 }
@@ -148,6 +149,7 @@ export async function cancelRest(q: Db, by: "coach" | "assistant", id: string, n
     if (new Date(r.starts_at as string).getTime() <= now) return no("started", "This one already started. End the run from a later session.");
     const rest = (await t(`select ${FIELDS} from bookings b where b.run_id = $1 and b.starts_at >= $2 and b.status = 'booked' order by b.starts_at`, [r.run_id, r.starts_at])).rows; let credits = 0;
     for (const x of rest) { const one = shape(x, s.timeZone); credits += one.credits; await move(t, by, x, one, "cancelled", "Dre cancelled"); }
+    if (rest.length) await tellClient(t, { kind: "dropped", client: String(r.client_id), key: `${rest[0].id}`, booking: String(rest[0].id), startsAt: new Date(rest[0].starts_at as string).toISOString(), n: rest.length }, now);
     return { ok: true, session: (await full(t, s, "b.id = $1", [id]))[0], ended: rest.length, credits };
   });
 }
@@ -171,11 +173,11 @@ export async function myHome(q: Db, client: string, now = Date.now()): Promise<H
 }
 export async function mySession(q: Db, client: string, id: string): Promise<Session | null> { await prepare(q); const r = await find(q, id); return r && r.client_id === client ? shape(r, (await settingsIn(q)).settings.timeZone) : null; }
 async function full(q: Query, s: Settings, where: string, values: unknown[]): Promise<CoachSession[]> {
-  const { rows } = await q(`select ${FIELDS}, c.name, c.contact, r.* from bookings b left join lateral (select count(*) as run_of, count(*) filter (where x.starts_at <= b.starts_at) as run_n, count(*) filter (where x.starts_at > b.starts_at and x.status = 'booked') as run_left from bookings x where x.run_id = b.run_id) r on b.run_id is not null join clients c on c.id = b.client_id where ${where} order by b.starts_at, b.created_at limit 1000`, values), hours = new Map<string, Set<number>>();
+  const { rows } = await q(`select ${FIELDS}, c.name, c.contact, c.status = 'active' and exists (select 1 from alert_devices d where d.client_id = c.id) and coalesce((select a.changes from alert_choices a where a.client_id = c.id), true) as rings, r.* from bookings b left join lateral (select count(*) as run_of, count(*) filter (where x.starts_at <= b.starts_at) as run_n, count(*) filter (where x.starts_at > b.starts_at and x.status = 'booked') as run_left from bookings x where x.run_id = b.run_id) r on b.run_id is not null join clients c on c.id = b.client_id where ${where} order by b.starts_at, b.created_at limit 1000`, values), hours = new Map<string, Set<number>>();
   return rows.map((r) => {
     const x = shape(r, s.timeZone); if (!hours.has(x.date)) hours.set(x.date, allHours(s, x.date)); const h = hours.get(x.date)!; let outside = false;
     for (let m = x.start; m < x.start + x.minutes; m += BOOKING.step) if (!h.has(m) && !r.outside_ok) outside = true;
-    return { ...x, client: String(r.client_id), name: String(r.name), contact: String(r.contact), link: s.groups.find((g) => g.id === r.link)?.name ?? "", outside, run: r.run_id ? { n: Number(r.run_n), of: Number(r.run_of), left: Number(r.run_left) } : null };
+    return { ...x, client: String(r.client_id), name: String(r.name), contact: String(r.contact), link: s.groups.find((g) => g.id === r.link)?.name ?? "", outside, run: r.run_id ? { n: Number(r.run_n), of: Number(r.run_of), left: Number(r.run_left) } : null, rings: !!r.rings && wanted(s, "putin") };
   });
 }
 /** Booked times that Dre's hours no longer cover. They stay on: he decides. */

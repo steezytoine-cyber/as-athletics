@@ -45,7 +45,7 @@ export async function inviteAgain(q: Db, by: Actor, client: string, lock: boolea
   await prepare(q);
   return q.tx(async (t) => {
     const [c] = (await t("select status from clients where id = $1 for update", [client])).rows; if (!c || c.status !== "active") return null;
-    if (lock) { await t("delete from client_sessions where client_id = $1", [client]); await t("delete from passkeys where client_id = $1", [client]); await log(t, client, by, "old phones locked out"); }
+    if (lock) { await t("delete from client_sessions where client_id = $1", [client]); await t("delete from passkeys where client_id = $1", [client]); await t("delete from alert_devices where client_id = $1", [client]); await log(t, client, by, "old phones locked out"); }
     const token = await newInvite(t, client); await log(t, client, by, "invited"); return token;
   });
 }

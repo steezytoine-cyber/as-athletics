@@ -15,4 +15,4 @@ export async function me(q: Db, token: string | undefined): Promise<Me | null> {
   const [r] = (await q("select c.id, c.name from client_sessions s join clients c on c.id = s.client_id where s.token_hash = $1 and s.expires_at > now() and c.status = 'active'", [hashOf(token)])).rows;
   return r ? { id: String(r.id), name: String(r.name) } : null;
 }
-export async function endSession(q: Db, token: string | undefined) { if (!isToken(token)) return; await prepare(q); await q("delete from client_sessions where token_hash = $1", [hashOf(token)]); }
+export async function endSession(q: Db, token: string | undefined) { if (!isToken(token)) return; await prepare(q); await q("delete from alert_devices where who = 'client' and seal = $1", [hashOf(token)]); await q("delete from client_sessions where token_hash = $1", [hashOf(token)]); } // that phone’s alerts stop with it

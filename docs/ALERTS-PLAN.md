@@ -1,6 +1,6 @@
 # Alerts and reminders
 
-Status 2026-12-25: step 1 is built. The owner said to use the suggested settings and not wait for Dre. The morning list has its own time, so it can come before quiet time ends. Brief: section 21 of `MASTER-PROMPT.md`. `CLAUDE.md` wins where they differ.
+Status 2026-12-25: step 1 is live and rang on the owner's phone. Step 2 is built. The owner said to use the suggested settings and not wait for Dre. The morning list has its own time, so it can come before quiet time ends. Brief: section 21 of `MASTER-PROMPT.md`. `CLAUDE.md` wins where they differ.
 
 ## Goal
 Dre knows about a booking or a cancellation within moments, without opening the site. Clients don't forget sessions, and hear about it when Dre changes something. Nobody gets the same alert twice, or one that is no longer true.

@@ -79,6 +79,16 @@ export const MIGRATIONS: { id: number; name: string; sql: string[] }[] = [
     // The site's own signing keys for phone notifications, made once by the site itself. Phones stay signed up only as long as these stay the same.
     "create table alert_keys (id int primary key check (id = 1), public text not null, private text not null, made_at timestamptz not null default now())",
   ] },
+  { id: 9, name: "client alerts", sql: [
+    "alter table alerts add column amount int", // how many credits, or how many sessions, an alert is about
+    // One phone can be both Dre's and a client's, each with its own row. `zone` is where that phone is.
+    "alter table alert_devices drop constraint alert_devices_endpoint_key",
+    "alter table alert_devices add constraint alert_devices_endpoint_who unique (endpoint, who)",
+    "alter table alert_devices add column zone text",
+    "create index alert_devices_client on alert_devices (client_id) where client_id is not null",
+    // What a client wants to hear about. No row means everything.
+    "create table alert_choices (client_id uuid primary key references clients, changes boolean not null, reminders boolean not null, credits boolean not null)",
+  ] },
 ];
 export async function migrate(q: Query, tx: Tx) {
   const top = MIGRATIONS.at(-1)!.id;

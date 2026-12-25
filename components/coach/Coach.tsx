@@ -6,7 +6,8 @@ import { clearDevice, readDevice, saveDevice } from "@/lib/booking/client";
 import { BOOKING } from "@/lib/booking/config";
 import { type Group, newId, newKey, type Range, Settings, START, tidy, todo } from "@/lib/booking/settings";
 import { clock, longDate, nowIn } from "@/lib/booking/time";
-import Alerts, { quietHere } from "./Alerts";
+import { quietHere } from "@/lib/alerts/browser";
+import Alerts, { HERE } from "./Alerts";
 import Flip from "./Flip";
 import Door, { COACH } from "./Door";
 
@@ -52,7 +53,7 @@ export default function Coach() {
   return <div className="as bk-page co-page">
     <Top links={COACH} here="/coach" />
     <main className="bk-main">
-      <div className="bk-top"><h1>Your hours</h1>{mode === "device" && <p className="practice"><b>Practice mode.</b> Changes save on this device only, so other people won’t see them yet.</p>}{mode === "live" && <button id="out" className="ghost" onClick={() => void quietHere().then(() => fetch("/api/coach/session", { method: "DELETE" })).then(() => { setMode("locked"); setS(START); setBase(START); })}>Sign out</button>}</div>
+      <div className="bk-top"><h1>Your hours</h1>{mode === "device" && <p className="practice"><b>Practice mode.</b> Changes save on this device only, so other people won’t see them yet.</p>}{mode === "live" && <button id="out" className="ghost" onClick={() => void quietHere(HERE).then(() => fetch("/api/coach/session", { method: "DELETE" })).then(() => { setMode("locked"); setS(START); setBase(START); })}>Sign out</button>}</div>
       {mode === "" && <p className="tell">Loading your hours.</p>}{mode === "down" && <div className="oops" role="alert"><p>Your hours didn’t load.</p><button id="retry" className="cta" onClick={() => location.reload()}>Try again</button></div>}
       {mode === "locked" && <Door onIn={live} />}
       {(mode === "device" || mode === "live") && <>
@@ -83,7 +84,7 @@ export default function Coach() {
           <Flip id="approve" on={s.approve} set={(v) => put({ approve: v })}>I okay each booking first</Flip>
           <Flip id="lateUses" on={s.lateUses} set={(v) => put({ lateUses: v })}>Late cancels and no-shows use the credits</Flip>
           <Flip id="pause" on={s.paused} set={(v) => put({ paused: v })}>Pause all booking for now</Flip></div></section>
-        {mode === "live" && <Alerts a={s.alerts} set={(alerts) => put({ alerts })} onCount={count} />}
+        {mode === "live" && <Alerts a={s.alerts} set={(alerts) => put({ alerts })} cancelHours={s.cancelHours} onCount={count} />}
         {mode === "device" && !never && <button id="wipe" className="ghost" onClick={() => { clearDevice(); take(START, 0, true); setWho("open"); setNote(["Practice hours cleared. The calendar is back to sample hours.", false]); clack(); }}>Clear practice hours on this device</button>}
       </>}
     </main>
